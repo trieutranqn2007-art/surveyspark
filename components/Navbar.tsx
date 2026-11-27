@@ -62,7 +62,7 @@ export default function Navbar({ user, notifs }: { user: NavUser; notifs: N[] })
   const active = (href: string) => (href === '/' ? path === '/' : path.startsWith(href));
 
   return (
-    <header className={clsx('sticky top-0 z-50 transition-all duration-300', scrolled ? 'bg-white/70 backdrop-blur-xl shadow-[0_1px_0_rgba(123,97,255,.08)]' : 'bg-transparent')}>
+    <header className={clsx('sticky top-0 z-50 transition-all duration-300', scrolled ? 'bg-white/90 backdrop-blur-sm shadow-[0_1px_0_rgba(123,97,255,.08)]' : 'bg-transparent')}>
       <div className="mx-auto flex h-[72px] max-w-7xl items-center justify-between px-5">
         <Link href="/" className="shrink-0"><Brand /></Link>
 

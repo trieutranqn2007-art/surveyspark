@@ -1,5 +1,7 @@
 import 'server-only';
 import { promises as fs } from 'fs';
+import { cache as reqCache } from 'react';
+import { after } from 'next/server';
 import path from 'path';
 import { get, put, BlobPreconditionFailedError } from '@vercel/blob';
 import { DB, emptyDB } from './types';
@@ -26,7 +28,8 @@ function migrate(d: Partial<DB>): DB {
 }
 
 async function loadBlob(fresh: boolean): Promise<Cache> {
-  if (!fresh && cache && Date.now() - cache.at < 1200) return cache;
+  // trong cùng 1 máy chủ, dữ liệu ghi gần nhất luôn nằm sẵn ở bộ nhớ; chỉ hỏi lại Blob sau 3 giây
+  if (!fresh && cache && Date.now() - cache.at < 3000) return cache;
   const res = await get(KEY, {
     access: 'private',
     useCache: false,
@@ -62,19 +65,29 @@ async function loadFile(): Promise<Cache> {
   }
 }
 
-export async function readDB(): Promise<DB> {
+/** Đọc dữ liệu; được gộp lại trong một lượt tải trang (layout + page chỉ đọc 1 lần). */
+export const readDB = reqCache(async (): Promise<DB> => {
   const c = useBlob ? await loadBlob(false) : await loadFile();
-  // lazy maintenance: expire stale sessions, auto-approve overdue reviews
-  if (Date.now() - c.data.lastSweep > 5 * 60 * 1000) {
+  // bảo trì định kỳ (hết hạn phiên, tự duyệt sau 72h) chạy NGẦM sau khi trả trang, không bắt người dùng chờ
+  if (Date.now() - c.data.lastSweep > 5 * 60 * 1000 && !sweeping) {
+    sweeping = true;
     try {
-      return await mutate(() => undefined);
-    } catch (e) {
-      console.error('[db] sweep write failed', e);
-      return c.data;
+      after(async () => {
+        try {
+          await mutate(() => undefined);
+        } catch (e) {
+          console.error('[db] sweep write failed', e);
+        } finally {
+          sweeping = false;
+        }
+      });
+    } catch {
+      sweeping = false; // ngoài ngữ cảnh request (không dùng được after)
     }
   }
   return c.data;
-}
+});
+let sweeping = false;
 
 export class ActionError extends Error {}
 
@@ -96,7 +109,8 @@ export async function mutate<T>(fn: (db: DB) => T): Promise<T extends undefined 
   }
 
   for (let attempt = 0; attempt < 8; attempt++) {
-    const c = await loadBlob(true);
+    // lần đầu thử ghi luôn dựa trên bản trong bộ nhớ (nếu còn mới); nếu có người ghi trước, ifMatch sẽ báo xung đột và ta đọc lại
+    const c = attempt === 0 && cache && cache.etag && Date.now() - cache.at < 20000 ? cache : await loadBlob(true);
     const db: DB = structuredClone(c.data);
     sweep(db);
     const out = fn(db);

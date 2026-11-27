@@ -25,11 +25,16 @@ export default async function RootLayout({ children }: { children: React.ReactNo
   return (
     <html lang="vi">
       <body>
-        <div className="pointer-events-none fixed inset-0 -z-10 overflow-hidden noise">
-          <div className="absolute -left-40 -top-40 h-[520px] w-[520px] animate-blob rounded-full bg-brand-200/60 blur-3xl" />
-          <div className="absolute -right-32 top-24 h-[460px] w-[460px] animate-blob rounded-full bg-pink-400/20 blur-3xl [animation-delay:-6s]" />
-          <div className="absolute bottom-[-200px] left-1/3 h-[560px] w-[560px] animate-blob rounded-full bg-sky-200/50 blur-3xl [animation-delay:-12s]" />
-        </div>
+        <div
+          aria-hidden
+          className="pointer-events-none fixed inset-0 -z-10"
+          style={{
+            background:
+              'radial-gradient(520px 520px at 0% 0%, rgba(213,205,255,.75), transparent 70%),' +
+              'radial-gradient(480px 480px at 100% 12%, rgba(241,120,214,.22), transparent 70%),' +
+              'radial-gradient(620px 560px at 45% 100%, rgba(186,230,253,.6), transparent 70%), #f6f4ff',
+          }}
+        />
         <Navbar user={nav} notifs={notifs} />
         {user?.banned && (
           <div className="mx-auto max-w-3xl px-5 pt-4">
@@ -37,7 +42,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
           </div>
         )}
         <main className="min-h-[70vh]">{children}</main>
-        <footer className="mt-24 border-t border-brand-100/70 bg-white/40 backdrop-blur">
+        <footer className="mt-24 border-t border-brand-100/70 bg-white/60">
           <div className="mx-auto flex max-w-7xl flex-col gap-6 px-5 py-10 md:flex-row md:items-center md:justify-between">
             <div>
               <Brand />

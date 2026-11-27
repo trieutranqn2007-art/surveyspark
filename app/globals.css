@@ -29,10 +29,10 @@ body {
 
 @layer components {
   .glass {
-    @apply bg-white/60 backdrop-blur-xl border border-white/80 shadow-glass;
+    @apply bg-white/[.78] border border-white/80 shadow-glass;
   }
   .glass-strong {
-    @apply bg-white/80 backdrop-blur-2xl border border-white shadow-glass;
+    @apply bg-white/[.94] border border-white shadow-glass;
   }
   .text-gradient {
     @apply bg-clip-text text-transparent bg-gradient-to-r from-brand-600 via-brand-500 to-pink-500;
