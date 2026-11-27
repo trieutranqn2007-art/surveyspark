@@ -68,7 +68,8 @@ export async function readDB(): Promise<DB> {
   if (Date.now() - c.data.lastSweep > 5 * 60 * 1000) {
     try {
       return await mutate(() => undefined);
-    } catch {
+    } catch (e) {
+      console.error('[db] sweep write failed', e);
       return c.data;
     }
   }
@@ -110,6 +111,7 @@ export async function mutate<T>(fn: (db: DB) => T): Promise<T extends undefined 
         ...(c.etag ? { ifMatch: c.etag } : {}),
       });
       cache = { etag: r.etag, data: db, at: Date.now() };
+      console.log('[db] saved', body.length, 'bytes');
       return (out === undefined ? db : out) as never;
     } catch (e) {
       if (e instanceof BlobPreconditionFailedError || String((e as Error)?.message).includes('precondition')) {
