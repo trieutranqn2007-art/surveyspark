@@ -9,7 +9,8 @@ export const RULES = {
   maxCodeAttempts: 3,
   maxActiveSurveys: 3,
   maxActiveSurveysPremium: 10,
-  signupPerIpPerDay: 3,
+  signupPerIpPerDay: 60, // WiFi trường dùng chung 1 IP nên để rộng; chặn chính bằng thiết bị
+  accountsPerDevice: 2,
   reportsToHide: 3,
   rep: {
     start: 80,

@@ -73,7 +73,9 @@ export async function register(_: unknown, f: FormData): Promise<Result> {
     const id = await mutate((db) => {
       if (Object.values(db.users).some((u) => u.email === email)) fail('Email này đã được đăng ký.');
       const recent = (db.signups[ip] ?? []).filter((t) => Date.now() - t < 86400000);
-      if (recent.length >= RULES.signupPerIpPerDay) fail('Mạng này đã tạo quá nhiều tài khoản hôm nay. Mỗi người chỉ được 1 tài khoản.');
+      if (recent.length >= RULES.signupPerIpPerDay) fail('Mạng này đã tạo quá nhiều tài khoản hôm nay, vui lòng thử lại vào ngày mai hoặc dùng mạng khác.');
+      if (dev !== 'unknown' && Object.values(db.users).filter((u) => u.deviceIds.includes(dev)).length >= RULES.accountsPerDevice)
+        fail('Thiết bị này đã có tài khoản. Mỗi người chỉ được 1 tài khoản, hãy đăng nhập lại tài khoản cũ.');
       db.signups[ip] = [...recent, Date.now()];
       const user: User = {
         id: uid('u'), email, passHash, name, school, major, year, gender, region, birthYear,

@@ -5,7 +5,7 @@ const sections = [
   {
     t: '1. Một người, một tài khoản',
     items: [
-      'Mỗi người chỉ được dùng một tài khoản. Một mạng chỉ tạo tối đa ' + RULES.signupPerIpPerDay + ' tài khoản mỗi ngày.',
+      `Mỗi người chỉ được dùng một tài khoản. Mỗi thiết bị tối đa ${RULES.accountsPerDevice} tài khoản, mỗi mạng tối đa ${RULES.signupPerIpPerDay} tài khoản mỗi ngày.`,
       'Tài khoản tạo trên cùng thiết bị với tài khoản khác không nhận điểm chào mừng và bị gắn cờ cho admin.',
       'Các tài khoản dùng chung thiết bị không được điền khảo sát của nhau.',
       'Hồ sơ (giới tính, năm sinh) không sửa được sau khi đăng ký để tránh khai gian để lọt bộ lọc đối tượng.',

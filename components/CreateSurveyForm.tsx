@@ -1,6 +1,6 @@
 'use client';
 
-import { useActionState, useEffect, useState, type ReactNode } from 'react';
+import { useActionState, useEffect, useState, startTransition, type ReactNode } from 'react';
 import { useRouter } from 'next/navigation';
 import { motion } from 'motion/react';
 import { Loader2, Rocket, Wand2, Crown, Info, Coins } from 'lucide-react';
@@ -56,7 +56,7 @@ export default function CreateSurveyForm({ points, premium }: { points: number; 
   }, [prefill]);
 
   return (
-    <form action={action} className="space-y-6">
+    <form onSubmit={(e) => { e.preventDefault(); const fd = new FormData(e.currentTarget); startTransition(() => action(fd)); }} className="space-y-6">
       <Section n={1} title="Thông tin khảo sát" sub="Viết rõ mục đích để người điền hiểu và tin tưởng.">
         <div>
           <label className="label">Tiêu đề</label>

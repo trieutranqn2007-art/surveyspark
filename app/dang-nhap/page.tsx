@@ -1,6 +1,6 @@
 'use client';
 
-import { useActionState, Suspense } from 'react';
+import { useActionState, Suspense, startTransition } from 'react';
 import Link from 'next/link';
 import { useSearchParams } from 'next/navigation';
 import { login } from '../actions';
@@ -12,7 +12,7 @@ function Form() {
   const [state, action, pending] = useActionState(login, null);
   const next = useSearchParams().get('next') ?? '';
   return (
-    <form action={action} className="space-y-4">
+    <form onSubmit={(e) => { e.preventDefault(); const fd = new FormData(e.currentTarget); startTransition(() => action(fd)); }} className="space-y-4">
       <h2 className="text-2xl font-extrabold">Đăng nhập</h2>
       <p className="text-sm text-ink-soft">Chưa có tài khoản? <Link href="/dang-ky" className="font-semibold text-brand-600 hover:underline">Đăng ký miễn phí</Link></p>
       {state && !state.ok && <Alert>{state.error}</Alert>}

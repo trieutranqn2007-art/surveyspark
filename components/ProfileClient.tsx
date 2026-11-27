@@ -1,6 +1,6 @@
 'use client';
 
-import { useActionState, useState, useTransition } from 'react';
+import { useActionState, useState, useTransition, startTransition } from 'react';
 import { useRouter } from 'next/navigation';
 import Link from 'next/link';
 import { AnimatePresence, motion } from 'motion/react';
@@ -66,7 +66,7 @@ export default function ProfileClient({ user: u, responses, txs, strikesToLock }
               <button onClick={() => setEdit((v) => !v)} className="btn-soft mt-5 w-full"><Pencil className="h-4 w-4" /> Sửa hồ sơ</button>
               <AnimatePresence>
                 {edit && (
-                  <motion.form action={action} initial={{ height: 0, opacity: 0 }} animate={{ height: 'auto', opacity: 1 }} exit={{ height: 0, opacity: 0 }} className="space-y-3 overflow-hidden pt-4">
+                  <motion.form onSubmit={(e) => { e.preventDefault(); const fd = new FormData(e.currentTarget); startTransition(() => action(fd)); }} initial={{ height: 0, opacity: 0 }} animate={{ height: 'auto', opacity: 1 }} exit={{ height: 0, opacity: 0 }} className="space-y-3 overflow-hidden pt-4">
                     <input name="name" defaultValue={u.name} className="input" />
                     <input name="school" defaultValue={u.school} className="input" />
                     <input name="major" defaultValue={u.major} className="input" />
