@@ -34,6 +34,9 @@ export interface User {
   approvedCount: number;
   rejectedCount: number;
   avatarHue: number;
+  emailVerified?: boolean;
+  welcomePending?: boolean; // điểm chào mừng chờ xác nhận email
+  lastVerifyMailAt?: number;
 }
 
 export interface CheckQuestion {

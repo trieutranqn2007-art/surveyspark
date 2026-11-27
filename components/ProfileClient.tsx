@@ -5,8 +5,8 @@ import { useRouter } from 'next/navigation';
 import Link from 'next/link';
 import { AnimatePresence, motion } from 'motion/react';
 import clsx from 'clsx';
-import { Coins, Crown, ShieldAlert, GraduationCap, Scale, Loader2, Pencil, CheckCircle2, XCircle, Hourglass, BadgeCheck } from 'lucide-react';
-import { updateProfile, openDispute } from '@/app/actions';
+import { Coins, Crown, ShieldAlert, GraduationCap, Scale, Loader2, Pencil, CheckCircle2, XCircle, Hourglass, BadgeCheck, MailCheck, Mail } from 'lucide-react';
+import { updateProfile, openDispute, resendVerifyEmail } from '@/app/actions';
 import { Alert, Avatar, CountUp, RepBar, Reveal } from './ui';
 import { YEARS, REGIONS } from '@/lib/rules';
 import type { Strike, Tx } from '@/lib/types';
@@ -15,6 +15,7 @@ type U = {
   name: string; email: string; school: string; major: string; year: string; region: string; yearLabel: string; regionLabel: string; hue: number;
   points: number; reputation: number; tier: { name: string; color: string; emoji: string }; approved: number; rejected: number;
   locked: number | null; premiumUntil: number | null; strikes: Strike[]; recentStrikes: number; createdAt: number; eduEmail: boolean;
+  verified: boolean; welcomePending: boolean; mailOn: boolean;
 };
 type R = { id: string; title: string; surveyId: string; token: string; status: string; reward: number; submittedAt: number; reviewedAt: number | null; reason: string | null; dispute: { status: string; note: string | null } | null; canDispute: boolean };
 
@@ -44,7 +45,17 @@ export default function ProfileClient({ user: u, responses, txs, strikesToLock }
             <div className="relative pt-12">
               <Avatar name={u.name} hue={u.hue} size={88} />
               <h1 className="mt-3 flex items-center gap-2 text-2xl font-extrabold">{u.name} {u.eduEmail && <span title="Email trường học"><BadgeCheck className="h-6 w-6 text-brand-500" /></span>}</h1>
-              <p className="text-sm text-ink-mute">{u.email}</p>
+              <p className="flex items-center gap-1.5 text-sm text-ink-mute">{u.email} {u.verified && <span title="Email đã xác nhận"><MailCheck className="h-4 w-4 text-emerald-500" /></span>}</p>
+              {u.mailOn && !u.verified && (
+                <div className="mt-3 rounded-2xl border border-amber-200 bg-amber-50 p-3 text-sm text-amber-800">
+                  <p className="flex items-center gap-1.5 font-semibold"><Mail className="h-4 w-4" /> Email chưa được xác nhận</p>
+                  <p className="mt-0.5 text-xs">Mở hộp thư (kể cả mục Spam / Quảng cáo) và bấm “Xác nhận email”{u.welcomePending ? ' để nhận điểm chào mừng' : ''}.</p>
+                  <button disabled={busy} onClick={() => start(async () => { const x = await resendVerifyEmail(); setMsg(x.ok ? { tone: 'good', t: `Đã gửi lại email tới ${u.email}.` } : { tone: 'bad', t: x.error }); })} className="btn mt-2 bg-white px-3 py-1.5 text-xs text-amber-800 ring-1 ring-amber-200 hover:bg-amber-100">
+                    {busy ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Mail className="h-3.5 w-3.5" />} Gửi lại email
+                  </button>
+                  {msg && <p className={clsx('mt-2 text-xs font-semibold', msg.tone === 'good' ? 'text-emerald-700' : 'text-rose-600')}>{msg.t}</p>}
+                </div>
+              )}
               <div className="mt-2 flex flex-wrap gap-2">
                 <span className="chip bg-white text-ink ring-1 ring-brand-100">{u.tier.emoji} {u.tier.name}</span>
                 {u.premiumUntil && <span className="chip bg-gradient-to-r from-amber-400 to-pink-500 text-white"><Crown className="h-3 w-3" /> Premium tới {new Date(u.premiumUntil).toLocaleDateString('vi-VN')}</span>}

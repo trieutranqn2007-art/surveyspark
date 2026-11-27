@@ -5,6 +5,7 @@ import { revalidatePath } from 'next/cache';
 import { redirect } from 'next/navigation';
 import { mutate, ActionError } from '@/lib/db';
 import { createSession, destroySession, sessionUserId, deviceId, ipHash } from '@/lib/auth';
+import { mailEnabled, sendWelcomeEmail, readVerifyToken } from '@/lib/mail';
 import type { DB, Gender, Region, Survey, User } from '@/lib/types';
 import {
   RULES, uid, token6, tx, notify, addRep, approveResponse, rejectResponse, isLocked, isPremium,
@@ -89,13 +90,28 @@ export async function register(_: unknown, f: FormData): Promise<Result> {
       if (twins.length && dev !== 'unknown') {
         for (const a of Object.values(db.users).filter((x) => x.role === 'admin'))
           notify(db, a.id, `🔍 Tài khoản ${email} tạo trên cùng thiết bị với ${twins.map((t) => t.email).join(', ')}.`, 'warn', '/admin');
+      } else if (mailEnabled()) {
+        user.welcomePending = true; // tặng điểm khi bấm link xác nhận trong email
       } else {
         tx(db, user.id, RULES.welcomePoints, 'welcome', 'Quà chào mừng');
       }
-      notify(db, user.id, `Chào mừng ${name}! Bạn được tặng ${twins.length ? 0 : RULES.welcomePoints} điểm. Điền khảo sát để tích thêm điểm nhé ✨`, 'good', '/khao-sat');
+      notify(
+        db, user.id,
+        twins.length ? `Chào mừng ${name}! Điền khảo sát để tích điểm nhé ✨`
+          : mailEnabled() ? `Chào mừng ${name}! Kiểm tra hộp thư ${email} và bấm “Xác nhận email” để nhận ${RULES.welcomePoints} điểm chào mừng ✨`
+          : `Chào mừng ${name}! Bạn được tặng ${RULES.welcomePoints} điểm. Điền khảo sát để tích thêm điểm nhé ✨`,
+        'good', mailEnabled() ? '/ho-so' : '/khao-sat',
+      );
+      if (mailEnabled()) user.lastVerifyMailAt = Date.now();
       return user.id;
     });
     await createSession(id);
+    // gửi email chào mừng + xác nhận; lỗi gửi mail không làm hỏng việc đăng ký
+    try {
+      await sendWelcomeEmail(email, name, id, RULES.welcomePoints);
+    } catch (e) {
+      console.error('[mail] welcome failed', e);
+    }
     return { ok: true };
   });
   if (r.ok) redirect('/khao-sat');
@@ -143,6 +159,51 @@ export async function updateProfile(_: unknown, f: FormData): Promise<Result> {
   });
   revalidatePath('/ho-so');
   return r;
+}
+
+/* ---------------- EMAIL VERIFY ---------------- */
+
+export async function verifyEmail(token: string): Promise<Result<{ points: number; already: boolean }>> {
+  return guard(async () => {
+    const uidFromToken = await readVerifyToken(token);
+    if (!uidFromToken) fail('Liên kết xác nhận không hợp lệ hoặc đã hết hạn (7 ngày). Hãy gửi lại email từ trang Hồ sơ.');
+    const out = await mutate((db) => {
+      const u = db.users[uidFromToken];
+      if (!u) fail('Tài khoản không tồn tại.');
+      if (u.emailVerified) return { points: 0, already: true };
+      u.emailVerified = true;
+      let points = 0;
+      if (u.welcomePending) {
+        u.welcomePending = false;
+        tx(db, u.id, RULES.welcomePoints, 'welcome', 'Quà chào mừng: xác nhận email');
+        points = RULES.welcomePoints;
+      }
+      notify(db, u.id, `✅ Email đã được xác nhận${points ? `, +${points} điểm chào mừng` : ''}!`, 'good', '/khao-sat');
+      return { points, already: false };
+    });
+    return { ok: true, ...out };
+  });
+}
+
+export async function resendVerifyEmail(): Promise<Result> {
+  const sid = await sessionUserId();
+  return guard(async () => {
+    if (!mailEnabled()) fail('Hệ thống chưa bật gửi email.');
+    const u = await mutate((db) => {
+      const u = me(db, sid, { allowLocked: true });
+      if (u.emailVerified) fail('Email của bạn đã được xác nhận rồi.');
+      if (u.lastVerifyMailAt && Date.now() - u.lastVerifyMailAt < 60_000) fail('Vui lòng đợi 1 phút trước khi gửi lại.');
+      u.lastVerifyMailAt = Date.now();
+      return { id: u.id, email: u.email, name: u.name };
+    });
+    try {
+      await sendWelcomeEmail(u.email, u.name, u.id, RULES.welcomePoints);
+    } catch (e) {
+      console.error('[mail] resend failed', e);
+      fail('Không gửi được email, vui lòng thử lại sau.');
+    }
+    return { ok: true };
+  });
 }
 
 /* ---------------- SURVEYS ---------------- */

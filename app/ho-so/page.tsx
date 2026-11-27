@@ -3,6 +3,7 @@ import { readDB } from '@/lib/db';
 import { currentUser } from '@/lib/auth';
 import { tier, isLocked, isPremium, RULES, YEARS, REGIONS } from '@/lib/rules';
 import ProfileClient from '@/components/ProfileClient';
+import { mailEnabled } from '@/lib/mail';
 
 export default async function ProfilePage() {
   const user = await currentUser();
@@ -27,6 +28,7 @@ export default async function ProfilePage() {
         hue: user.avatarHue, points: user.points, reputation: user.reputation, tier: tier(user.reputation), approved: user.approvedCount,
         rejected: user.rejectedCount, locked: isLocked(user) ? user.lockedUntil! : null, premiumUntil: isPremium(user) ? user.premiumUntil! : null,
         strikes: user.strikes.slice().reverse(), recentStrikes, createdAt: user.createdAt, eduEmail: /\.edu(\.vn)?$/i.test(user.email.split('@')[1] ?? ''),
+        verified: !!user.emailVerified, welcomePending: !!user.welcomePending, mailOn: mailEnabled(),
       }}
       responses={responses}
       txs={txs}

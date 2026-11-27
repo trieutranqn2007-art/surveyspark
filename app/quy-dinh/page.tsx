@@ -8,6 +8,7 @@ const sections = [
       `Mỗi người chỉ được dùng một tài khoản. Mỗi thiết bị tối đa ${RULES.accountsPerDevice} tài khoản, mỗi mạng tối đa ${RULES.signupPerIpPerDay} tài khoản mỗi ngày.`,
       'Tài khoản tạo trên cùng thiết bị với tài khoản khác không nhận điểm chào mừng và bị gắn cờ cho admin.',
       'Các tài khoản dùng chung thiết bị không được điền khảo sát của nhau.',
+      'Điểm chào mừng chỉ được cộng sau khi xác nhận email qua liên kết gửi về hộp thư.',
       'Hồ sơ (giới tính, năm sinh) không sửa được sau khi đăng ký để tránh khai gian để lọt bộ lọc đối tượng.',
     ],
   },
