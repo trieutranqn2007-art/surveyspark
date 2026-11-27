@@ -19,6 +19,9 @@ const useBlob = !!(process.env.BLOB_READ_WRITE_TOKEN || process.env.BLOB_STORE_I
 type Cache = { etag: string | null; data: DB; at: number };
 let cache: Cache | null = null;
 
+/** Blob trả ETag dạng yếu W/"..." khi nội dung được nén; ifMatch chỉ nhận dạng mạnh "...". */
+const strong = (etag: string | null | undefined) => (etag ? etag.replace(/^W\//, '') : null);
+
 async function streamToString(stream: ReadableStream<Uint8Array>) {
   return await new Response(stream).text();
 }
@@ -34,6 +37,7 @@ async function loadBlob(fresh: boolean): Promise<Cache> {
     access: 'private',
     useCache: false,
     ifNoneMatch: cache?.etag ?? undefined,
+    headers: { 'accept-encoding': 'identity' },
   });
   if (!res) {
     cache = { etag: null, data: emptyDB(), at: Date.now() };
@@ -45,7 +49,7 @@ async function loadBlob(fresh: boolean): Promise<Cache> {
   }
   if (res.statusCode === 200) {
     const text = await streamToString(res.stream);
-    cache = { etag: res.blob.etag, data: migrate(JSON.parse(text)), at: Date.now() };
+    cache = { etag: strong(res.blob.etag), data: migrate(JSON.parse(text)), at: Date.now() };
     return cache;
   }
   // 304 without local cache: force full read
@@ -69,8 +73,9 @@ async function loadFile(): Promise<Cache> {
 export const readDB = reqCache(async (): Promise<DB> => {
   const c = useBlob ? await loadBlob(false) : await loadFile();
   // bảo trì định kỳ (hết hạn phiên, tự duyệt sau 72h) chạy NGẦM sau khi trả trang, không bắt người dùng chờ
-  if (Date.now() - c.data.lastSweep > 5 * 60 * 1000 && !sweeping) {
+  if (Date.now() - c.data.lastSweep > 5 * 60 * 1000 && !sweeping && Date.now() - lastSweepAttempt > 10 * 60 * 1000) {
     sweeping = true;
+    lastSweepAttempt = Date.now();
     try {
       after(async () => {
         try {
@@ -88,6 +93,7 @@ export const readDB = reqCache(async (): Promise<DB> => {
   return c.data;
 });
 let sweeping = false;
+let lastSweepAttempt = 0;
 
 export class ActionError extends Error {}
 
@@ -122,15 +128,16 @@ export async function mutate<T>(fn: (db: DB) => T): Promise<T extends undefined 
         allowOverwrite: true,
         addRandomSuffix: false,
         cacheControlMaxAge: 60,
-        ...(c.etag ? { ifMatch: c.etag } : {}),
+        ...(c.etag ? { ifMatch: strong(c.etag)! } : {}),
       });
-      cache = { etag: r.etag, data: db, at: Date.now() };
+      cache = { etag: strong(r.etag), data: db, at: Date.now() };
       console.log('[db] saved', body.length, 'bytes');
       return (out === undefined ? db : out) as never;
     } catch (e) {
       if (e instanceof BlobPreconditionFailedError || String((e as Error)?.message).includes('precondition')) {
         cache = null;
-        await new Promise((r) => setTimeout(r, 60 + Math.random() * 180 * (attempt + 1)));
+        console.warn('[db] write conflict, retry', attempt + 1);
+        await new Promise((r) => setTimeout(r, 80 + Math.random() * 250 * (attempt + 1)));
         continue;
       }
       throw e;
