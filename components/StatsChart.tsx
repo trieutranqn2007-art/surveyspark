@@ -25,7 +25,7 @@ export default function StatsChart({ days }: { days: { d: string; n: number; b: 
             )}
             <div className="flex w-full flex-1 flex-col justify-end gap-[2px]">
               <motion.div className="w-full rounded-t-md bg-rose-300" initial={{ height: 0 }} whileInView={{ height: `${(d.b / max) * 100}%` }} viewport={{ once: true }} transition={{ delay: i * 0.03, duration: 0.6 }} />
-              <motion.div className="w-full rounded-t-md bg-gradient-to-t from-brand-600 to-pink-400" initial={{ height: 0 }} whileInView={{ height: `${(d.n / max) * 100}%` }} viewport={{ once: true }} transition={{ delay: i * 0.03, duration: 0.8 }} />
+              <motion.div className="w-full rounded-t-md bg-brand-500" initial={{ height: 0 }} whileInView={{ height: `${(d.n / max) * 100}%` }} viewport={{ once: true }} transition={{ delay: i * 0.03, duration: 0.8 }} />
             </div>
             <span className="mt-2 text-[10px] text-ink-mute">{d.d}</span>
           </div>

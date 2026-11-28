@@ -5,7 +5,7 @@ export default function PageLoading() {
   return (
     <div className="mx-auto max-w-7xl px-5 py-10" aria-busy="true" aria-label="Đang tải">
       <div className="mb-8 flex items-center gap-3">
-        <Logo className="h-8 w-8 animate-spin [animation-duration:1.4s]" />
+        <Logo className="h-10 w-10 animate-wiggle" />
         <div className="h-8 w-64 animate-pulse rounded-xl bg-brand-100/80" />
       </div>
       <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">

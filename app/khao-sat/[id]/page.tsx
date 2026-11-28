@@ -73,7 +73,7 @@ export default async function SurveyDetail({ params }: { params: Promise<{ id: s
             </div>
             <div className="mt-6">
               <div className="mb-2 flex justify-between text-sm"><span className="flex items-center gap-1.5 font-semibold"><Users className="h-4 w-4" /> {c.approved}/{s.target} phiếu hợp lệ</span><span className="text-ink-mute">{c.pending} chờ duyệt · {c.started} đang làm</span></div>
-              <div className="h-3 overflow-hidden rounded-full bg-brand-100"><div className="h-full rounded-full bg-gradient-to-r from-brand-500 to-pink-500 transition-all" style={{ width: `${pct}%` }} /></div>
+              <div className="h-3 overflow-hidden rounded-full bg-brand-100"><div className="h-full rounded-full bg-brand-500 transition-all" style={{ width: `${pct}%` }} /></div>
             </div>
             <div className="mt-6 rounded-2xl bg-brand-50/70 p-4 text-sm">
               <p className="font-semibold">🎯 Đối tượng khảo sát</p>

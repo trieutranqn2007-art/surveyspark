@@ -107,13 +107,13 @@ export default function ReviewPanel({ survey: s, counts, rows, points, premium }
             <span className={clsx('chip', { active: 'bg-emerald-50 text-emerald-700', paused: 'bg-amber-50 text-amber-700', closed: 'bg-ink/5 text-ink-mute', hidden: 'bg-rose-50 text-rose-700' }[s.status])}>
               {{ active: 'Đang nhận phiếu', paused: 'Tạm dừng', closed: 'Đã đóng', hidden: 'Bị ẩn' }[s.status]}
             </span>
-            {boosted && <span className="chip bg-gradient-to-r from-amber-400 to-pink-500 text-white"><Flame className="h-3 w-3" /> Đang nổi bật</span>}
+            {boosted && <span className="chip bg-ink text-white"><Flame className="h-3 w-3" /> Đang nổi bật</span>}
           </div>
           <h1 className="mt-2 text-2xl font-extrabold md:text-3xl">{s.title}</h1>
           {s.hiddenReason && <p className="mt-2 text-sm text-rose-600">{s.hiddenReason}</p>}
           <div className="mt-5">
             <div className="mb-2 flex justify-between text-sm"><b>{counts.approved}/{s.target} phiếu hợp lệ</b><span>{pct}%</span></div>
-            <div className="h-3 overflow-hidden rounded-full bg-brand-100"><motion.div className="h-full rounded-full bg-gradient-to-r from-brand-500 to-pink-500" initial={{ width: 0 }} animate={{ width: `${pct}%` }} transition={{ duration: 1.2 }} /></div>
+            <div className="h-3 overflow-hidden rounded-full bg-brand-100"><motion.div className="h-full rounded-full bg-brand-500" initial={{ width: 0 }} animate={{ width: `${pct}%` }} transition={{ duration: 1.2 }} /></div>
           </div>
           <div className="mt-5 grid grid-cols-2 gap-3 sm:grid-cols-5">
             {[
@@ -144,7 +144,7 @@ export default function ReviewPanel({ survey: s, counts, rows, points, premium }
             {s.status === 'active' && <button disabled={busy} onClick={() => act(() => setSurveyStatus(s.id, 'paused'), 'Đã tạm dừng.')} className="btn-soft"><Pause className="h-4 w-4" /> Tạm dừng</button>}
             {(s.status === 'paused' || s.status === 'closed') && <button disabled={busy} onClick={() => act(() => setSurveyStatus(s.id, 'active'), 'Đã mở lại.')} className="btn-soft"><Play className="h-4 w-4" /> Mở lại</button>}
             {s.status !== 'closed' && s.status !== 'hidden' && <button disabled={busy} onClick={() => act(() => setSurveyStatus(s.id, 'closed'), 'Đã đóng khảo sát.')} className="btn-soft">Đóng</button>}
-            <button disabled={busy || boosted || s.status !== 'active'} onClick={() => act(() => boostSurvey(s.id), 'Đã đẩy lên đầu 24 giờ!')} className="btn bg-gradient-to-r from-amber-400 to-pink-500 text-white">
+            <button disabled={busy || boosted || s.status !== 'active'} onClick={() => act(() => boostSurvey(s.id), 'Đã đẩy lên đầu 24 giờ!')} className="btn bg-ink text-white">
               <Flame className="h-4 w-4" /> Đẩy tin {premium ? '(miễn phí)' : '(20đ)'}
             </button>
             <a href={`/api/export/${s.id}`} className="btn-soft"><Download className="h-4 w-4" /> Xuất báo cáo</a>
@@ -162,7 +162,7 @@ export default function ReviewPanel({ survey: s, counts, rows, points, premium }
       <SyncSetup surveyId={s.id} connected={s.synced} unmatched={s.unmatched} hasTracking={!!s.trackingEntryId} />
 
       {/* Scanner */}
-      <motion.div initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.15 }} className="mt-6 overflow-hidden rounded-[2rem] bg-gradient-to-r from-ink to-brand-800 text-white">
+      <motion.div initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.15 }} className="mt-6 overflow-hidden rounded-[2rem] bg-ink text-white">
         <button onClick={() => setScanOpen((v) => !v)} className="flex w-full items-center gap-4 p-6 text-left">
           <span className="grid h-12 w-12 place-items-center rounded-2xl bg-white/10"><ScanSearch className="h-6 w-6 text-pink-300" /></span>
           <span className="flex-1">

@@ -97,10 +97,10 @@ export default function Pricing({ packs, loggedIn, points, premiumUntil, open, h
   const [msg, setMsg] = useState<{ tone: 'good' | 'bad'; t: string } | null>(null);
   const [pay, setPay] = useState<PayInfo | null>(null);
   const plans = [
-    { key: null, name: 'Miễn phí', price: 0, icon: Sparkles, grad: 'from-sky-400 to-brand-500', feats: ['Điền khảo sát để nhận điểm', 'Đăng 3 khảo sát cùng lúc', 'Lọc theo giới tính, năm học, khu vực', '20 phiếu điền mỗi ngày', 'Máy quét chọn lụi + xuất báo cáo'] },
-    { key: 'deadline-100', ...packs['deadline-100'], icon: Zap, grad: 'from-amber-400 to-orange-500', feats: ['+100 điểm vào ví', 'Đủ cho ~20 phiếu 5 phút', 'Dùng khi sát hạn nộp bài'] },
-    { key: 'premium', ...packs['premium'], icon: Crown, grad: 'from-brand-600 to-pink-500', hot: true, feats: ['+50 điểm', 'Lọc theo trường và ngành', 'Đăng 10 khảo sát cùng lúc', 'Điền 40 phiếu mỗi ngày', 'Đẩy tin nổi bật miễn phí', 'Huy hiệu Premium'] },
-    { key: 'deadline-300', ...packs['deadline-300'], icon: Rocket, grad: 'from-pink-500 to-rose-500', feats: ['+300 điểm vào ví', 'Đủ cho ~60 phiếu 5 phút', 'Tiết kiệm 20% so với gói 100'] },
+    { key: null, name: 'Miễn phí', price: 0, icon: Sparkles, grad: 'bg-brand-500 text-white', feats: ['Điền khảo sát để nhận điểm', 'Đăng 3 khảo sát cùng lúc', 'Lọc theo giới tính, năm học, khu vực', '20 phiếu điền mỗi ngày', 'Máy quét chọn lụi + xuất báo cáo'] },
+    { key: 'deadline-100', ...packs['deadline-100'], icon: Zap, grad: 'bg-pink-400 text-ink', feats: ['+100 điểm vào ví', 'Đủ cho ~20 phiếu 5 phút', 'Dùng khi sát hạn nộp bài'] },
+    { key: 'premium', ...packs['premium'], icon: Crown, grad: 'bg-pink-400 text-ink', hot: true, feats: ['+50 điểm', 'Lọc theo trường và ngành', 'Đăng 10 khảo sát cùng lúc', 'Điền 40 phiếu mỗi ngày', 'Đẩy tin nổi bật miễn phí', 'Huy hiệu Premium'] },
+    { key: 'deadline-300', ...packs['deadline-300'], icon: Rocket, grad: 'bg-brand-200 text-ink', feats: ['+300 điểm vào ví', 'Đủ cho ~60 phiếu 5 phút', 'Tiết kiệm 20% so với gói 100'] },
   ];
   const choose = (key: string) => start(async () => {
     setMsg(null);
@@ -120,9 +120,9 @@ export default function Pricing({ packs, loggedIn, points, premiumUntil, open, h
       <div className="grid gap-5 md:grid-cols-2 lg:grid-cols-4">
         {plans.map((p, i) => (
           <motion.div key={p.name} initial={{ opacity: 0, y: 30 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: i * 0.08, duration: 0.6 }}>
-            <Tilt className={clsx('relative flex h-full flex-col rounded-[2rem] p-6', 'hot' in p && p.hot ? 'bg-gradient-to-b from-ink to-brand-800 text-white shadow-glow' : 'glass')}>
-              {'hot' in p && p.hot && <span className="absolute -top-3 left-1/2 -translate-x-1/2 rounded-full bg-gradient-to-r from-amber-400 to-pink-500 px-3 py-1 text-xs font-bold text-white">Phổ biến nhất</span>}
-              <span className={`grid h-12 w-12 place-items-center rounded-2xl bg-gradient-to-br ${p.grad} text-white`}><p.icon className="h-6 w-6" /></span>
+            <Tilt className={clsx('relative flex h-full flex-col rounded-[2rem] p-6', 'hot' in p && p.hot ? 'bg-ink text-white shadow-glow' : 'glass')}>
+              {'hot' in p && p.hot && <span className="absolute -top-3 left-1/2 -translate-x-1/2 rounded-full bg-ink px-3 py-1 text-xs font-bold text-white">Phổ biến nhất</span>}
+              <span className={`grid h-12 w-12 place-items-center rounded-2xl border-2 border-ink shadow-sticker ${p.grad}`}><p.icon className="h-6 w-6" /></span>
               <h3 className="mt-4 text-lg font-bold">{p.name}</h3>
               <p className="mt-1 text-3xl font-extrabold">{p.price ? `${p.price.toLocaleString('vi-VN')}đ` : '0đ'}<span className={clsx('text-sm font-normal', 'hot' in p && p.hot ? 'text-white/60' : 'text-ink-mute')}>{p.key === 'premium' ? ' /tháng' : p.price ? ' /gói' : ''}</span></p>
               <ul className="mt-5 flex-1 space-y-2.5 text-sm">
@@ -142,7 +142,7 @@ export default function Pricing({ packs, loggedIn, points, premiumUntil, open, h
 
       <div className="mt-10 grid gap-6 lg:grid-cols-[1.2fr_1fr]">
         <div className="card flex flex-col gap-4 sm:flex-row sm:items-center">
-          <span className="grid h-14 w-14 shrink-0 place-items-center rounded-2xl bg-gradient-to-br from-amber-400 to-orange-500 text-white"><Coins className="h-7 w-7" /></span>
+          <span className="grid h-14 w-14 shrink-0 place-items-center rounded-2xl bg-pink-400 text-white"><Coins className="h-7 w-7" /></span>
           <div className="flex-1">
             <h3 className="text-lg font-bold">Dư điểm? Đổi lấy Premium</h3>
             <p className="text-sm text-ink-soft"><b>{redeem.cost} điểm</b> = <b>{redeem.days} ngày Premium</b>. Bạn đang có <b className="text-amber-600">{points}</b> điểm. Điểm dư cũng dùng được để đẩy tin khảo sát lên đầu.</p>

@@ -41,7 +41,7 @@ export default function Feed({ cards }: { cards: CardData[] }) {
       <div className="mb-6 flex gap-2 overflow-x-auto pb-2">
         {['Tất cả', ...FIELDS].map((f) => (
           <button key={f} onClick={() => setField(f)} className="relative shrink-0 rounded-full px-4 py-2 text-sm font-medium">
-            {field === f && <motion.span layoutId="field-pill" className="absolute inset-0 rounded-full bg-gradient-to-r from-brand-600 to-pink-500 shadow-glow" />}
+            {field === f && <motion.span layoutId="field-pill" className="absolute inset-0 rounded-full bg-brand-500 shadow-glow" />}
             <span className={clsx('relative', field === f ? 'text-white' : 'text-ink-soft')}>{f}</span>
           </button>
         ))}

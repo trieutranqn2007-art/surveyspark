@@ -1,114 +1,199 @@
 import Link from 'next/link';
 import Hero from '@/components/Hero';
-import { Reveal, Star4, Tilt } from '@/components/ui';
+import { Reveal, Star4, CountUp, Avatar } from '@/components/ui';
 import { readDB } from '@/lib/db';
 import { currentUser } from '@/lib/auth';
 import { publicStats, RULES, surveyCounts } from '@/lib/rules';
-import { Check, X, Timer, KeyRound, Brain, UserCheck, Scale, FileSpreadsheet, ClipboardList, Coins, Send, ArrowRight } from 'lucide-react';
+import { Search, Zap, ShieldCheck, Trophy, Timer, KeyRound, Brain, UserCheck, Scale, FileSpreadsheet, ArrowRight } from 'lucide-react';
 import SurveyCard from '@/components/SurveyCard';
+
+const BAND = ['Khảo sát nhanh', 'Điểm uy tín', 'Chặn phiếu rác', 'Bảng xếp hạng', 'Nghiên cứu chất', 'Dữ liệu sạch', 'Đúng đối tượng'];
+
+function Marquee() {
+  const row = [...BAND, ...BAND];
+  return (
+    <div className="relative z-10 -mx-4 -rotate-[2deg] border-y-2 border-ink bg-brand-500 py-3.5 shadow-[0_6px_0_0_#2B2758]">
+      <div className="flex w-max animate-marquee items-center gap-8 whitespace-nowrap hover:[animation-play-state:paused]">
+        {[0, 1].map((k) => (
+          <div key={k} className="flex items-center gap-8" aria-hidden={k === 1}>
+            {row.map((w, i) => (
+              <span key={i} className="flex items-center gap-8 text-xl font-extrabold text-white md:text-2xl">
+                {w}
+                <Star4 className="h-5 w-5 text-peach" />
+              </span>
+            ))}
+          </div>
+        ))}
+      </div>
+    </div>
+  );
+}
 
 export default async function Home() {
   const [db, user] = await Promise.all([readDB(), currentUser()]);
   const stats = publicStats(db);
+  const top = Object.values(db.users).filter((u) => !u.banned && u.approvedCount > 0).sort((a, b) => b.approvedCount - a.approvedCount).slice(0, 3);
   const open = Object.values(db.surveys)
     .filter((s) => s.status === 'active')
     .sort((a, b) => (b.boostedUntil ?? 0) - (a.boostedUntil ?? 0) || b.createdAt - a.createdAt)
     .slice(0, 3)
     .map((s) => ({ s, c: surveyCounts(db, s.id), owner: db.users[s.ownerId]?.name ?? 'Ẩn danh' }));
+  const speed = stats.hoursTo100;
 
   return (
     <>
-      <Hero stats={stats} loggedIn={!!user} />
+      <Hero stats={{ users: stats.users, blocked: stats.blocked }} loggedIn={!!user} />
 
-      {/* HOW IT WORKS */}
-      <section className="mx-auto mt-28 max-w-7xl px-5">
-        <Reveal className="text-center">
-          <p className="font-script text-2xl text-pink-500">Cho đi 5 phút, nhận lại 100 phiếu</p>
-          <h2 className="mt-1 text-3xl font-extrabold md:text-5xl">Hoạt động như thế nào?</h2>
-        </Reveal>
-        <div className="relative mt-14 grid gap-6 md:grid-cols-3">
-          <div className="absolute left-[16%] right-[16%] top-16 hidden h-0.5 bg-gradient-to-r from-brand-200 via-pink-400/60 to-brand-200 md:block" />
+      <Marquee />
+
+      {/* 02 · SỐ LIỆU */}
+      <section className="mx-auto mt-16 max-w-5xl px-5">
+        <div className="grid gap-6 sm:grid-cols-3">
           {[
-            { icon: ClipboardList, n: '01', t: 'Điền khảo sát của bạn bè', d: 'Chọn form phù hợp với hồ sơ của bạn, điền thật lòng, nhập mã hoàn thành ở cuối form.' },
-            { icon: Coins, n: '02', t: 'Nhận điểm vào ví', d: 'Mỗi phút bạn bỏ ra = 1 điểm. Điểm vào ví khi chủ form duyệt, tối đa 72 giờ.' },
-            { icon: Send, n: '03', t: 'Đăng khảo sát của bạn', d: 'Dùng điểm để có người điền form của mình, đúng đối tượng, có báo cáo chất lượng.' },
+            { v: stats.users, label: 'Sinh viên đã tham gia', cls: 'bg-white text-ink shadow-sticker-lav', d: 0 },
+            { v: stats.approved, label: 'Phiếu khảo sát hợp lệ đã hoàn thành', cls: 'bg-peach text-ink shadow-sticker', d: 0 },
+            { v: speed ?? stats.avgFillMinutes, label: speed != null ? 'Giờ trung bình để đủ 100 phiếu' : 'Thời gian trung bình điền 1 phiếu', cls: 'bg-ink text-white shadow-sticker-peach', d: 1, pre: '~', suf: speed != null ? ' giờ' : ' phút' },
+          ].map((x, i) => (
+            <Reveal key={x.label} delay={i * 0.08}>
+              <div className={`sticker-hover rounded-[1.4rem] border-2 border-ink px-6 py-5 ${x.cls}`}>
+                <p className="text-4xl font-extrabold tracking-tight">
+                  {x.pre}
+                  <CountUp value={x.v} decimals={x.d} />
+                  {x.suf && <span className="text-2xl">{x.suf}</span>}
+                </p>
+                <p className={`mt-1 text-sm ${x.cls.includes('bg-ink') ? 'text-white/80' : 'text-ink-soft'}`}>{x.label}</p>
+              </div>
+            </Reveal>
+          ))}
+        </div>
+        <p className="mt-4 text-center text-xs text-ink-mute">Số liệu thật, cập nhật trực tiếp · <Link className="font-semibold underline hover:text-brand-600" href="/thong-ke">xem chi tiết</Link></p>
+      </section>
+
+      {/* 03 · BENTO */}
+      <section className="mx-auto mt-24 max-w-6xl px-5">
+        <Reveal className="flex flex-col justify-between gap-4 md:flex-row md:items-end">
+          <h2 className="text-3xl font-extrabold leading-tight tracking-tight md:text-5xl">
+            Mọi thứ bạn cần cho một<br />bài <span className="text-brand-500">nghiên cứu xịn</span>
+          </h2>
+          <p className="max-w-xs text-sm text-ink-soft">Giúp người khác điền khảo sát, nhận điểm, rồi dùng điểm để tìm người trả lời cho khảo sát của bạn.</p>
+        </Reveal>
+        <div className="mt-10 grid gap-6 md:grid-cols-3">
+          <Reveal className="md:col-span-2">
+            <Link href={user ? '/quan-ly/tao' : '/dang-ky'} className="sticker-hover group relative flex h-full min-h-[230px] flex-col justify-end overflow-hidden rounded-[1.6rem] border-2 border-ink bg-ink p-7 text-white shadow-sticker-lav">
+              <span className="absolute left-7 top-7 grid h-12 w-12 place-items-center rounded-xl border-2 border-ink bg-peach text-ink transition group-hover:rotate-12"><Search className="h-6 w-6" /></span>
+              <span className="absolute -bottom-16 -right-10 h-56 w-56 rounded-full bg-[#3A3470] transition-transform duration-500 group-hover:scale-110" />
+              <h3 className="relative text-2xl font-extrabold">Tìm người trả lời</h3>
+              <p className="relative mt-1 max-w-md text-white/75">Đăng khảo sát và để cộng đồng sinh viên giúp bạn có đủ phiếu nhanh hơn, đúng đối tượng bạn cần.</p>
+            </Link>
+          </Reveal>
+          <Reveal delay={0.08}>
+            <Link href="/ho-so" className="sticker-hover group flex h-full min-h-[230px] flex-col justify-end rounded-[1.6rem] border-2 border-ink bg-peach p-7 shadow-sticker">
+              <span className="mb-auto grid h-12 w-12 place-items-center rounded-xl border-2 border-ink bg-white transition group-hover:-rotate-12"><Zap className="h-6 w-6" fill="currentColor" /></span>
+              <h3 className="mt-10 text-2xl font-extrabold">Điểm uy tín</h3>
+              <p className="mt-1 text-ink-soft">Mỗi phiếu bạn điền tốt là một lần tích điểm.</p>
+            </Link>
+          </Reveal>
+          <Reveal delay={0.12}>
+            <Link href="/quy-dinh" className="sticker-hover group flex h-full min-h-[230px] flex-col justify-end rounded-[1.6rem] border-2 border-ink bg-white p-7 shadow-sticker-peach">
+              <span className="mb-auto grid h-12 w-12 place-items-center rounded-xl border-2 border-ink bg-emerald-100 text-emerald-700 transition group-hover:rotate-12"><ShieldCheck className="h-6 w-6" /></span>
+              <h3 className="mt-10 text-2xl font-extrabold">Chặn phiếu rác</h3>
+              <p className="mt-1 text-ink-soft">Phiếu điền ẩu bị lọc tự động, dữ liệu của bạn luôn sạch.</p>
+            </Link>
+          </Reveal>
+          <Reveal delay={0.16} className="md:col-span-2">
+            <Link href="/bang-xep-hang" className="sticker-hover group grid h-full min-h-[230px] items-end gap-6 rounded-[1.6rem] border-2 border-ink bg-brand-100 p-7 shadow-sticker sm:grid-cols-[1fr_1.1fr]">
+              <div>
+                <span className="grid h-12 w-12 place-items-center rounded-xl border-2 border-ink bg-brand-500 text-white transition group-hover:-rotate-12"><Trophy className="h-6 w-6" /></span>
+                <h3 className="mt-10 text-2xl font-extrabold">Bảng xếp hạng</h3>
+                <p className="mt-1 text-ink-soft">Ai giúp cộng đồng nhiều nhất sẽ được vinh danh.</p>
+              </div>
+              <div className="space-y-2.5">
+                {[0, 1, 2].map((i) => {
+                  const u = top[i];
+                  return (
+                    <div key={i} className="flex items-center gap-3 rounded-xl border-2 border-ink bg-white px-3 py-2 transition group-hover:translate-x-1" style={{ transitionDelay: `${i * 60}ms` }}>
+                      <span className={`grid h-7 w-7 place-items-center rounded-full border-2 border-ink text-xs font-extrabold ${['bg-peach', 'bg-brand-300', 'bg-white'][i]}`}>{i + 1}</span>
+                      {u ? <Avatar name={u.name} hue={i} size={26} /> : null}
+                      <span className="flex-1 truncate text-sm font-bold">{u ? u.name : 'Chỗ này đang chờ bạn'}</span>
+                      <span className="text-xs font-bold text-brand-600">{u ? `${u.approvedCount} phiếu` : '—'}</span>
+                    </div>
+                  );
+                })}
+              </div>
+            </Link>
+          </Reveal>
+        </div>
+      </section>
+
+      {/* 04 · 3 BƯỚC */}
+      <section className="mx-auto mt-28 max-w-6xl px-5">
+        <Reveal className="text-center">
+          <h2 className="text-3xl font-extrabold tracking-tight md:text-5xl">3 bước là <span className="text-pink-500 [-webkit-text-stroke:1px_#2B2758]">bừng sáng</span></h2>
+        </Reveal>
+        <div className="relative mt-12 grid gap-10 md:grid-cols-3">
+          <svg aria-hidden className="absolute left-[12%] right-[12%] top-9 hidden h-4 w-[76%] md:block" viewBox="0 0 100 4" preserveAspectRatio="none">
+            <line x1="0" y1="2" x2="100" y2="2" stroke="#8F7CFF" strokeWidth="0.6" strokeDasharray="2 2" vectorEffect="non-scaling-stroke" />
+          </svg>
+          {[
+            { n: '01', t: 'Đăng khảo sát', d: 'Dán link Google Form, chọn đối tượng, đặt mã hoàn thành và câu kiểm tra chú ý.' },
+            { n: '02', t: 'Điền để nhận điểm', d: `Giúp bạn bè điền form: mỗi phút = 1 điểm, phiếu tốt còn được +uy tín. Mới vào tặng ${RULES.welcomePoints} điểm.` },
+            { n: '03', t: 'Nhận dữ liệu sạch', d: 'Phiếu rác bị chặn tự động, xuất báo cáo hợp lệ / bị loại để đưa thẳng vào bài.' },
           ].map((s, i) => (
-            <Reveal key={i} delay={i * 0.12}>
-              <Tilt className="card relative h-full text-center">
-                <span className="relative mx-auto grid h-20 w-20 place-items-center rounded-[1.6rem] bg-gradient-to-br from-brand-600 to-pink-500 text-white shadow-glow">
-                  <s.icon className="h-9 w-9" />
-                  <span className="absolute -right-3 -top-3 rounded-full bg-white px-2 py-0.5 text-xs font-extrabold text-brand-600 shadow">{s.n}</span>
-                </span>
-                <h3 className="mt-5 text-xl font-bold">{s.t}</h3>
-                <p className="mt-2 text-ink-soft">{s.d}</p>
-              </Tilt>
+            <Reveal key={s.n} delay={i * 0.12}>
+              <div className="relative">
+                <p className="text-outline text-7xl font-extrabold leading-none tracking-tight">{s.n}</p>
+                <h3 className="mt-4 text-xl font-extrabold">{s.t}</h3>
+                <p className="mt-1 text-ink-soft">{s.d}</p>
+              </div>
             </Reveal>
           ))}
         </div>
       </section>
 
-      {/* ANTI-FRAUD */}
-      <section className="mx-auto mt-28 max-w-7xl px-5">
-        <div className="relative overflow-hidden rounded-[2.5rem] bg-gradient-to-br from-ink via-[#2a2163] to-brand-800 p-8 text-white md:p-14">
-          <div className="absolute -right-20 -top-20 h-80 w-80 rounded-full bg-pink-500/30 blur-3xl" />
-          <div className="absolute -bottom-24 left-10 h-80 w-80 rounded-full bg-brand-500/40 blur-3xl" />
-          <div className="relative grid gap-10 lg:grid-cols-[1fr_1.3fr]">
+      {/* CHỐNG GIAN LẬN */}
+      <section className="mx-auto mt-28 max-w-6xl px-5">
+        <div className="relative overflow-hidden rounded-[2rem] border-2 border-ink bg-ink p-8 text-white shadow-sticker-lav md:p-12">
+          <span aria-hidden className="absolute -right-24 -top-24 h-72 w-72 rounded-full bg-[#3A3470]" />
+          <div className="relative grid gap-10 lg:grid-cols-[1fr_1.35fr]">
             <Reveal>
-              <span className="chip bg-white/10 text-brand-200 ring-1 ring-white/20"><Star4 className="h-3 w-3" /> Không còn phiếu rác</span>
-              <h2 className="mt-4 text-3xl font-extrabold leading-tight md:text-5xl">7 lớp bảo vệ<br />chất lượng dữ liệu</h2>
-              <p className="mt-4 text-white/75">
-                Nhóm Facebook đổi form không kiểm soát được ai điền thật, ai điền bừa. SurveySpark chặn phiếu rác ngay từ đầu và cho bạn một
-                <b className="text-white"> báo cáo phiếu hợp lệ / bị loại</b> để đưa thẳng vào phần làm sạch dữ liệu của bài nghiên cứu.
-              </p>
+              <span className="chip border-2 border-white/30 bg-white/10 text-peach">✦ Không còn phiếu rác</span>
+              <h2 className="mt-4 text-3xl font-extrabold leading-tight md:text-5xl">7 lớp bảo vệ<br /><span className="text-peach">dữ liệu của bạn</span></h2>
+              <p className="mt-4 text-white/75">Nhóm Facebook đổi form không kiểm soát được ai điền thật, ai điền bừa. SurveySpark chặn từ đầu và cho bạn báo cáo phiếu hợp lệ / bị loại để viết phần làm sạch dữ liệu.</p>
               <div className="mt-8 grid grid-cols-2 gap-4">
-                <div className="rounded-3xl bg-white/10 p-5 ring-1 ring-white/15">
-                  <p className="text-4xl font-extrabold">{stats.blocked}</p>
-                  <p className="text-sm text-white/70">phiếu rác đã bị chặn</p>
-                </div>
-                <div className="rounded-3xl bg-white/10 p-5 ring-1 ring-white/15">
-                  <p className="text-4xl font-extrabold">{stats.submitted ? Math.round((stats.approved / Math.max(1, stats.approved + stats.blocked)) * 100) : 100}%</p>
-                  <p className="text-sm text-white/70">phiếu được duyệt hợp lệ</p>
-                </div>
+                <div className="rounded-2xl border-2 border-white/20 bg-white/5 p-5"><p className="text-4xl font-extrabold text-peach"><CountUp value={stats.blocked} /></p><p className="text-sm text-white/70">phiếu rác đã bị chặn</p></div>
+                <div className="rounded-2xl border-2 border-white/20 bg-white/5 p-5"><p className="text-4xl font-extrabold text-brand-300">{stats.approved + stats.blocked ? Math.round((stats.approved / (stats.approved + stats.blocked)) * 100) : 100}%</p><p className="text-sm text-white/70">phiếu được duyệt hợp lệ</p></div>
               </div>
             </Reveal>
             <div className="grid gap-3 sm:grid-cols-2">
               {[
-                { icon: Timer, t: 'Thời gian tối thiểu', d: 'Hệ thống bấm giờ từ lúc mở form. Nộp nhanh bất thường thì tự động loại.' },
-                { icon: KeyRound, t: 'Mã hoàn thành + mã theo dõi', d: 'Mỗi người nhận một mã riêng được điền sẵn vào form, chủ form đối chiếu được từng dòng dữ liệu.' },
-                { icon: Brain, t: 'Câu hỏi kiểm tra chú ý', d: 'Hỏi lại một chi tiết trong form. Trả lời sai nghĩa là chưa đọc thì không có điểm.' },
-                { icon: FileSpreadsheet, t: 'Máy quét “chọn lụi”', d: 'Tải file kết quả lên, hệ thống phát hiện phiếu chọn một đáp án cho mọi câu, phiếu trùng, phiếu thiếu mã.' },
-                { icon: UserCheck, t: 'Ký quỹ điểm & duyệt', d: 'Điểm chỉ vào ví khi chủ form duyệt. Phiếu bị loại thì hoàn điểm cho chủ form.' },
-                { icon: Scale, t: 'Cảnh cáo, khoá, khiếu nại', d: `${RULES.strikesToLock} cảnh cáo / 30 ngày thì khoá nhận điểm. Chủ form loại oan bị trừ uy tín khi khiếu nại thắng.` },
+                { icon: Timer, t: 'Thời gian tối thiểu & tối đa', d: 'Bấm giờ từ lúc bắt đầu. Nộp nhanh bất thường thì tự loại.' },
+                { icon: KeyRound, t: 'Mã hoàn thành + mã riêng', d: 'Mỗi người một mã điền sẵn vào form, đối chiếu từng dòng dữ liệu.' },
+                { icon: Brain, t: 'Câu hỏi kiểm tra chú ý', d: 'Trả lời sai nghĩa là chưa đọc, không có điểm.' },
+                { icon: FileSpreadsheet, t: 'Máy quét “chọn lụi”', d: 'Bắt phiếu chọn một đáp án cho mọi câu, phiếu trùng, thiếu mã.' },
+                { icon: UserCheck, t: 'Ký quỹ & đồng bộ form', d: 'Điểm chỉ vào ví khi được duyệt; có thể đồng bộ thẳng với Google Form.' },
+                { icon: Scale, t: 'Cảnh cáo, khiếu nại, chuộc lỗi', d: `${RULES.strikesToLock} cảnh cáo / 30 ngày thì khoá. Loại oan thì khiếu nại được.` },
               ].map((x, i) => (
-                <Reveal key={i} delay={i * 0.06}>
-                  <div className="group h-full rounded-3xl bg-white/[.07] p-5 ring-1 ring-white/10 transition hover:-translate-y-1 hover:bg-white/[.12]">
-                    <x.icon className="h-7 w-7 text-pink-400 transition group-hover:scale-110" />
-                    <h3 className="mt-3 font-bold">{x.t}</h3>
+                <Reveal key={i} delay={i * 0.05}>
+                  <div className="group h-full rounded-2xl border-2 border-white/15 bg-white/5 p-5 transition hover:-translate-y-1 hover:border-peach hover:bg-white/10">
+                    <x.icon className="h-7 w-7 text-peach transition group-hover:rotate-12 group-hover:scale-110" />
+                    <h3 className="mt-3 font-extrabold">{x.t}</h3>
                     <p className="mt-1 text-sm text-white/70">{x.d}</p>
                   </div>
                 </Reveal>
               ))}
-              <Reveal delay={0.4} className="sm:col-span-2">
-                <div className="rounded-3xl bg-gradient-to-r from-brand-500/40 to-pink-500/40 p-5 ring-1 ring-white/20">
-                  <b>+ Chống nhiều tài khoản:</b> <span className="text-white/80">giới hạn đăng ký theo mạng, nhận diện thiết bị, cấm điền chéo giữa các tài khoản cùng máy, tối đa {RULES.dailyCap} phiếu/ngày.</span>
-                </div>
-              </Reveal>
             </div>
           </div>
         </div>
       </section>
 
-      {/* OPEN SURVEYS */}
+      {/* KHẢO SÁT MỚI */}
       {open.length > 0 && (
-        <section className="mx-auto mt-28 max-w-7xl px-5">
+        <section className="mx-auto mt-28 max-w-6xl px-5">
           <Reveal className="mb-8 flex items-end justify-between gap-4">
-            <div>
-              <p className="font-script text-2xl text-pink-500">Đang cần bạn giúp</p>
-              <h2 className="text-3xl font-extrabold md:text-4xl">Khảo sát mới nhất</h2>
-            </div>
-            <Link href="/khao-sat" className="btn-soft">Xem tất cả <ArrowRight className="h-4 w-4" /></Link>
+            <h2 className="text-3xl font-extrabold tracking-tight md:text-4xl">Khảo sát <span className="text-brand-500">đang cần bạn</span></h2>
+            <Link href="/khao-sat" className="btn-ghost">Xem tất cả <ArrowRight className="h-4 w-4" /></Link>
           </Reveal>
-          <div className="grid gap-5 md:grid-cols-3">
+          <div className="grid gap-6 md:grid-cols-3">
             {open.map(({ s, c, owner }, i) => (
               <Reveal key={s.id} delay={i * 0.1}>
                 <SurveyCard s={{ id: s.id, title: s.title, description: s.description, field: s.field, estMinutes: s.estMinutes, reward: s.reward, target: s.target, approved: c.approved, boosted: (s.boostedUntil ?? 0) > Date.now(), deadline: s.deadline, owner, matches: true }} />
@@ -118,59 +203,21 @@ export default async function Home() {
         </section>
       )}
 
-      {/* COMPARISON */}
-      <section className="mx-auto mt-28 max-w-5xl px-5">
-        <Reveal className="text-center">
-          <h2 className="text-3xl font-extrabold md:text-4xl">Vì sao không chỉ là <span className="text-gradient">nhóm đổi form</span>?</h2>
-          <p className="mt-2 text-ink-soft">Khoảng trống giữa “free nhưng loạn” và “xịn nhưng đắt”</p>
-        </Reveal>
-        <Reveal delay={0.1}>
-          <div className="glass-strong mt-10 overflow-x-auto rounded-[2rem]">
-            <table className="w-full min-w-[620px] text-sm">
-              <thead>
-                <tr className="text-left">
-                  <th className="p-5"></th>
-                  <th className="p-5 font-semibold text-ink-soft">Nhóm Facebook</th>
-                  <th className="p-5 font-semibold text-ink-soft">Panel trả phí</th>
-                  <th className="bg-gradient-to-b from-brand-100 to-transparent p-5 font-extrabold text-brand-700">SurveySpark ✨</th>
-                </tr>
-              </thead>
-              <tbody>
-                {[
-                  ['Chi phí', 'Miễn phí', 'Vài triệu đồng / khảo sát', 'Miễn phí, trả bằng thời gian'],
-                  ['Kiểm soát điền bừa', false, true, true],
-                  ['Lọc đúng đối tượng', false, true, true],
-                  ['Báo cáo phiếu hợp lệ / bị loại', false, true, true],
-                  ['Dành cho sinh viên Việt Nam', true, false, true],
-                  ['Công bằng 2 chiều (khiếu nại)', false, false, true],
-                ].map((row, i) => (
-                  <tr key={i} className="border-t border-brand-100/70">
-                    <td className="p-5 font-semibold">{row[0]}</td>
-                    {row.slice(1).map((v, j) => (
-                      <td key={j} className={`p-5 ${j === 2 ? 'bg-brand-50/60 font-semibold' : ''}`}>
-                        {typeof v === 'boolean' ? (v ? <Check className="h-5 w-5 text-emerald-500" /> : <X className="h-5 w-5 text-rose-400" />) : v}
-                      </td>
-                    ))}
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
-        </Reveal>
-      </section>
-
-      {/* CTA */}
-      <section className="mx-auto mt-28 max-w-5xl px-5">
+      {/* 05 · KÊU GỌI */}
+      <section className="mx-auto mt-28 max-w-6xl px-5">
         <Reveal>
-          <div className="relative overflow-hidden rounded-[2.5rem] bg-gradient-to-r from-brand-600 via-brand-500 to-pink-500 p-10 text-center text-white shadow-glow md:p-16">
-            <Star4 className="absolute left-10 top-10 h-10 w-10 animate-twinkle text-white/70" />
-            <Star4 className="absolute bottom-10 right-16 h-14 w-14 animate-twinkle text-white/60 [animation-delay:1s]" />
-            <Star4 className="absolute right-1/3 top-6 h-6 w-6 animate-twinkle text-amber-200 [animation-delay:2s]" />
-            <h2 className="text-3xl font-extrabold md:text-5xl">Deadline đang tới gần?</h2>
-            <p className="mx-auto mt-3 max-w-xl text-white/85">Đăng ký trong 1 phút, nhận ngay {RULES.welcomePoints} điểm chào mừng và bắt đầu thu phiếu cho đề tài của bạn.</p>
-            <div className="mt-8 flex flex-wrap justify-center gap-3">
-              <Link href={user ? '/quan-ly/tao' : '/dang-ky'} className="btn bg-white px-7 py-4 text-base text-brand-700 shadow-xl hover:-translate-y-0.5">Tạo tài khoản miễn phí</Link>
-              <Link href="/khao-sat" className="btn px-7 py-4 text-base text-white ring-2 ring-white/60 hover:bg-white/10">Xem khảo sát đang mở</Link>
+          <div className="relative overflow-hidden rounded-[2rem] border-2 border-ink bg-brand-500 p-8 text-white shadow-sticker-lg md:p-14">
+            <span aria-hidden className="absolute right-24 -top-24 h-80 w-80 rounded-full bg-white/15" />
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img src="/brand/bolt.webp" alt="" aria-hidden className="absolute -bottom-8 right-6 h-44 rotate-[18deg] animate-wiggle md:h-56" />
+            <div className="relative flex flex-col gap-8 md:flex-row md:items-center md:justify-between">
+              <div>
+                <h2 className="text-4xl font-extrabold leading-[1.05] tracking-tight md:text-6xl">Sẵn sàng để ý tưởng<br /><span className="text-peach">lóe sáng?</span></h2>
+                <p className="mt-4 max-w-lg text-white/85">Tham gia cùng các bạn sinh viên và tìm người trả lời cho khảo sát đầu tiên. Đăng ký xong nhận ngay {RULES.welcomePoints} điểm.</p>
+              </div>
+              <Link href={user ? '/quan-ly/tao' : '/dang-ky'} className="btn-peach relative z-10 self-start px-7 py-4 text-base md:mr-40 md:self-center">
+                {user ? 'Đăng khảo sát ngay' : 'Tạo tài khoản ngay'} <ArrowRight className="h-5 w-5" />
+              </Link>
             </div>
           </div>
         </Reveal>

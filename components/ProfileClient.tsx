@@ -46,7 +46,7 @@ export default function ProfileClient({ user: u, responses, txs, strikesToLock, 
       <div className="grid gap-6 lg:grid-cols-[1fr_1.6fr]">
         <Reveal>
           <div className="card relative overflow-hidden">
-            <div className={clsx('absolute inset-x-0 top-0 h-28 bg-gradient-to-r opacity-90', u.tier.color)} />
+            <div className={clsx('absolute inset-x-0 top-0 h-28 border-b-2 border-ink', u.tier.color)} />
             <div className="relative pt-12">
               <Avatar name={u.name} hue={u.hue} size={88} />
               <h1 className="mt-3 flex items-center gap-2 text-2xl font-extrabold">{u.name} {u.eduEmail && <span title="Email trường học"><BadgeCheck className="h-6 w-6 text-brand-500" /></span>}</h1>
@@ -55,7 +55,7 @@ export default function ProfileClient({ user: u, responses, txs, strikesToLock, 
                 <div className="mt-3 rounded-2xl border border-amber-200 bg-amber-50 p-3 text-sm text-amber-800">
                   <p className="flex items-center gap-1.5 font-semibold"><Mail className="h-4 w-4" /> Email chưa được xác nhận</p>
                   <p className="mt-0.5 text-xs">Mở hộp thư (kể cả mục Spam / Quảng cáo) và bấm “Xác nhận email”{u.welcomePending ? ' để nhận điểm chào mừng' : ''}.</p>
-                  <button disabled={busy} onClick={() => start(async () => { const x = await resendVerifyEmail(); setMsg(x.ok ? { tone: 'good', t: `Đã gửi lại email tới ${u.email}.` } : { tone: 'bad', t: x.error }); })} className="btn mt-2 bg-white px-3 py-1.5 text-xs text-amber-800 ring-1 ring-amber-200 hover:bg-amber-100">
+                  <button disabled={busy} onClick={() => start(async () => { const x = await resendVerifyEmail(); setMsg(x.ok ? { tone: 'good', t: `Đã gửi lại email tới ${u.email}.` } : { tone: 'bad', t: x.error }); })} className="btn mt-2 bg-white px-3 py-1.5 text-xs text-amber-800 ring-1 ring-ink hover:bg-amber-100">
                     {busy ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Mail className="h-3.5 w-3.5" />} Gửi lại email
                   </button>
                   {msg && <p className={clsx('mt-2 text-xs font-semibold', msg.tone === 'good' ? 'text-emerald-700' : 'text-rose-600')}>{msg.t}</p>}
@@ -63,7 +63,7 @@ export default function ProfileClient({ user: u, responses, txs, strikesToLock, 
               )}
               <div className="mt-2 flex flex-wrap gap-2">
                 <span className="chip bg-white text-ink ring-1 ring-brand-100">{u.tier.emoji} {u.tier.name}</span>
-                {u.premiumUntil && <span className="chip bg-gradient-to-r from-amber-400 to-pink-500 text-white"><Crown className="h-3 w-3" /> Premium tới {new Date(u.premiumUntil).toLocaleDateString('vi-VN')}</span>}
+                {u.premiumUntil && <span className="chip bg-ink text-white"><Crown className="h-3 w-3" /> Premium tới {new Date(u.premiumUntil).toLocaleDateString('vi-VN')}</span>}
               </div>
               <p className="mt-4 flex items-center gap-2 text-sm text-ink-soft"><GraduationCap className="h-4 w-4" /> {u.school} · {u.major} · {u.yearLabel} · {u.regionLabel}</p>
 

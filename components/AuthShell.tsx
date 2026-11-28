@@ -1,7 +1,7 @@
 'use client';
 
 import { motion } from 'motion/react';
-import Image from 'next/image';
+import BoltArt from './BoltArt';
 import type { ReactNode } from 'react';
 import { Sparkles, Star4 } from './ui';
 
@@ -12,11 +12,9 @@ export default function AuthShell({ title, sub, children }: { title: ReactNode; 
       <motion.div initial={{ opacity: 0, x: -30 }} animate={{ opacity: 1, x: 0 }} transition={{ duration: 0.8, ease: [0.22, 1, 0.36, 1] }} className="relative hidden lg:block">
         <h1 className="text-5xl font-extrabold leading-tight">{title}</h1>
         <p className="mt-4 max-w-md text-lg text-ink-soft">{sub}</p>
-        <div className="animate-float-slow mt-6">
-          <Image src="/hero.webp" alt="" width={840} height={545} className="sparkle-mask h-auto w-full" />
-        </div>
+        <div className="mt-4"><BoltArt compact /></div>
       </motion.div>
-      <motion.div initial={{ opacity: 0, y: 30 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.7, ease: [0.22, 1, 0.36, 1] }} className="glass-strong relative rounded-[2rem] p-7 md:p-9">
+      <motion.div initial={{ opacity: 0, y: 30 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.7, ease: [0.22, 1, 0.36, 1] }} className="relative rounded-[2rem] border-2 border-ink bg-white p-7 shadow-sticker-lav md:p-9">
         <Star4 className="absolute -right-3 -top-3 h-8 w-8 animate-twinkle text-pink-400" />
         {children}
       </motion.div>

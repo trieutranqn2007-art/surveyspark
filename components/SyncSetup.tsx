@@ -51,7 +51,7 @@ export default function SyncSetup({ surveyId, connected, unmatched, hasTracking 
   return (
     <div className="card mt-6">
       <div className="flex flex-col gap-3 sm:flex-row sm:items-center">
-        <span className="grid h-12 w-12 shrink-0 place-items-center rounded-2xl bg-gradient-to-br from-emerald-400 to-teal-500 text-white"><Link2 className="h-6 w-6" /></span>
+        <span className="grid h-12 w-12 shrink-0 place-items-center rounded-2xl bg-emerald-400 text-white"><Link2 className="h-6 w-6" /></span>
         <div className="flex-1">
           <p className="flex items-center gap-2 font-bold">
             Đồng bộ tự động với Google Form

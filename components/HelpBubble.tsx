@@ -28,15 +28,15 @@ export default function HelpBubble() {
             initial={{ opacity: 0, y: 20, scale: 0.9, originX: 1, originY: 1 }}
             animate={{ opacity: 1, y: 0, scale: 1 }}
             exit={{ opacity: 0, y: 20, scale: 0.9 }}
-            className="glass-strong absolute bottom-20 right-0 w-[min(92vw,360px)] overflow-hidden rounded-3xl"
+            className="absolute bottom-20 right-0 w-[min(92vw,360px)] overflow-hidden rounded-3xl border-2 border-ink bg-white shadow-sticker-lav"
           >
-            <div className="bg-gradient-to-r from-brand-600 to-pink-500 p-5 text-white">
+            <div className="border-b-2 border-ink bg-brand-500 p-5 text-white">
               <p className="flex items-center gap-2 font-bold"><Sparkles className="h-5 w-5" /> Spark hỗ trợ</p>
               <p className="text-sm text-white/85">Câu hỏi thường gặp về SurveySpark</p>
             </div>
             <div className="max-h-[50vh] space-y-2 overflow-y-auto p-4">
               {FAQ.map((f, k) => (
-                <div key={k} className="rounded-2xl bg-white/70 ring-1 ring-brand-100">
+                <div key={k} className="rounded-2xl border-2 border-ink/15 bg-cream">
                   <button className="w-full px-4 py-3 text-left text-sm font-semibold" onClick={() => setI(i === k ? null : k)}>{f.q}</button>
                   <AnimatePresence>
                     {i === k && (
@@ -56,7 +56,7 @@ export default function HelpBubble() {
         whileHover={{ scale: 1.08 }}
         whileTap={{ scale: 0.92 }}
         onClick={() => setOpen((o) => !o)}
-        className="relative grid h-16 w-16 place-items-center rounded-full bg-gradient-to-br from-brand-600 to-brand-400 text-white shadow-glow"
+        data-spark className="relative grid h-16 w-16 place-items-center rounded-full border-2 border-ink bg-brand-500 text-white shadow-sticker"
         aria-label="Hỗ trợ"
       >
         <span className="absolute inset-0 animate-ping rounded-full bg-brand-400/30" />

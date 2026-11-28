@@ -13,7 +13,7 @@ function Section({ n, title, sub, children }: { n: number; title: string; sub?: 
   return (
     <motion.section initial={{ opacity: 0, y: 20 }} whileInView={{ opacity: 1, y: 0 }} viewport={{ once: true }} transition={{ duration: 0.5 }} className="card">
       <div className="mb-5 flex items-start gap-3">
-        <span className="grid h-9 w-9 shrink-0 place-items-center rounded-xl bg-gradient-to-br from-brand-600 to-pink-500 font-extrabold text-white">{n}</span>
+        <span className="grid h-9 w-9 shrink-0 place-items-center rounded-xl bg-brand-500 font-extrabold text-white">{n}</span>
         <div><h2 className="text-lg font-bold">{title}</h2>{sub && <p className="text-sm text-ink-soft">{sub}</p>}</div>
       </div>
       <div className="space-y-4">{children}</div>
@@ -159,7 +159,7 @@ export default function CreateSurveyForm({ points, premium }: { points: number; 
       <motion.div initial={{ opacity: 0, y: 20 }} whileInView={{ opacity: 1, y: 0 }} viewport={{ once: true }} className="card sticky bottom-4 z-10">
         <div className="flex flex-col gap-4 md:flex-row md:items-center">
           <div className="flex flex-1 items-center gap-4">
-            <span className="grid h-12 w-12 place-items-center rounded-2xl bg-gradient-to-br from-amber-400 to-orange-400 text-white"><Coins className="h-6 w-6" /></span>
+            <span className="grid h-12 w-12 place-items-center rounded-2xl bg-pink-400 text-white"><Coins className="h-6 w-6" /></span>
             <div className="text-sm">
               <p><b>{reward} điểm/phiếu</b> × {target} phiếu = <b className="text-brand-700">{total.toLocaleString('vi-VN')} điểm</b> nếu đủ phiếu</p>
               <p className="text-ink-mute">Ví hiện có <b className={points < reward ? 'text-rose-600' : ''}>{points}</b> điểm. Điểm chỉ bị trừ khi có người điền; khảo sát tự tạm dừng khi ví hết.</p>

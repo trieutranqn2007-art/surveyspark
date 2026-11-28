@@ -13,16 +13,16 @@ export default async function StatsPage() {
       <PageHeader eyebrow="Số liệu thật, cập nhật trực tiếp" title={<>Thống kê <span className="text-gradient">nền tảng</span></>} sub="Dùng trang này khi thuyết trình: bao nhiêu người dùng, bao nhiêu phiếu, bao lâu thì đủ 100 phiếu, bao nhiêu phiếu rác bị chặn." />
       <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
         {[
-          { icon: Users, l: 'Người dùng', v: s.users, c: 'from-sky-400 to-brand-500' },
-          { icon: FileText, l: `Khảo sát (${s.activeSurveys} đang mở)`, v: s.surveys, c: 'from-brand-500 to-pink-500' },
-          { icon: CheckCircle2, l: 'Phiếu hợp lệ', v: s.approved, c: 'from-emerald-400 to-teal-500' },
-          { icon: ShieldX, l: `Phiếu rác bị chặn (${s.autoBlocked} tự động)`, v: s.blocked, c: 'from-rose-400 to-pink-500' },
-          { icon: Zap, l: s.hoursTo100 != null ? `Giờ TB để đủ 100 phiếu (${s.completedSurveys} khảo sát)` : 'Giờ TB để đủ 100 phiếu (chưa có dữ liệu)', v: s.hoursTo100 ?? 0, c: 'from-amber-400 to-orange-500', d: 1 },
-          { icon: Clock, l: 'Phút TB để điền 1 phiếu hợp lệ', v: s.avgFillMinutes, c: 'from-brand-600 to-brand-400', d: 1 },
+          { icon: Users, l: 'Người dùng', v: s.users, c: 'bg-brand-500 text-white' },
+          { icon: FileText, l: `Khảo sát (${s.activeSurveys} đang mở)`, v: s.surveys, c: 'bg-ink text-pink-400' },
+          { icon: CheckCircle2, l: 'Phiếu hợp lệ', v: s.approved, c: 'bg-white text-ink' },
+          { icon: ShieldX, l: `Phiếu rác bị chặn (${s.autoBlocked} tự động)`, v: s.blocked, c: 'bg-brand-200 text-ink' },
+          { icon: Zap, l: s.hoursTo100 != null ? `Giờ TB để đủ 100 phiếu (${s.completedSurveys} khảo sát)` : 'Giờ TB để đủ 100 phiếu (chưa có dữ liệu)', v: s.hoursTo100 ?? 0, c: 'bg-pink-400 text-ink', d: 1 },
+          { icon: Clock, l: 'Phút TB để điền 1 phiếu hợp lệ', v: s.avgFillMinutes, c: 'bg-brand-500 text-white', d: 1 },
         ].map((x, i) => (
           <Reveal key={x.l} delay={i * 0.05}>
             <div className="card flex items-center gap-4">
-              <span className={`grid h-14 w-14 shrink-0 place-items-center rounded-2xl bg-gradient-to-br ${x.c} text-white shadow-lg`}><x.icon className="h-7 w-7" /></span>
+              <span className={`grid h-14 w-14 shrink-0 place-items-center rounded-2xl border-2 border-ink shadow-sticker ${x.c}`}><x.icon className="h-7 w-7" /></span>
               <div><p className="text-3xl font-extrabold"><CountUp value={x.v} decimals={x.d ?? 0} /></p><p className="text-sm text-ink-soft">{x.l}</p></div>
             </div>
           </Reveal>

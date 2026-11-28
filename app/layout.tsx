@@ -2,6 +2,7 @@ import type { Metadata } from 'next';
 import './globals.css';
 import Navbar from '@/components/Navbar';
 import HelpBubble from '@/components/HelpBubble';
+import SparkClicks from '@/components/SparkClicks';
 import { currentUser } from '@/lib/auth';
 import { readDB } from '@/lib/db';
 import Link from 'next/link';
@@ -25,16 +26,10 @@ export default async function RootLayout({ children }: { children: React.ReactNo
   return (
     <html lang="vi">
       <body>
-        <div
-          aria-hidden
-          className="pointer-events-none fixed inset-0 -z-10"
-          style={{
-            background:
-              'radial-gradient(520px 520px at 0% 0%, rgba(213,205,255,.75), transparent 70%),' +
-              'radial-gradient(480px 480px at 100% 12%, rgba(241,120,214,.22), transparent 70%),' +
-              'radial-gradient(620px 560px at 45% 100%, rgba(186,230,253,.6), transparent 70%), #f6f4ff',
-          }}
-        />
+        <div aria-hidden className="pointer-events-none fixed inset-0 -z-10 overflow-hidden bg-cream">
+          <div className="absolute -right-40 -top-48 h-[560px] w-[560px] rounded-full bg-pink-100" />
+          <div className="absolute -bottom-56 -left-48 h-[520px] w-[520px] rounded-full bg-brand-100/80" />
+        </div>
         <Navbar user={nav} notifs={notifs} />
         {user?.banned && (
           <div className="mx-auto max-w-3xl px-5 pt-4">
@@ -42,22 +37,26 @@ export default async function RootLayout({ children }: { children: React.ReactNo
           </div>
         )}
         <main className="min-h-[70vh]">{children}</main>
-        <footer className="mt-24 border-t border-brand-100/70 bg-white/60">
-          <div className="mx-auto flex max-w-7xl flex-col gap-6 px-5 py-10 md:flex-row md:items-center md:justify-between">
-            <div>
-              <Brand />
-              <p className="mt-2 max-w-md text-sm text-ink-mute">Nền tảng trao đổi khảo sát dành cho sinh viên Việt Nam. Cho đi 5 phút, nhận lại cả trăm phiếu.</p>
+        <footer className="mt-24 border-t-2 border-ink bg-white">
+          <div className="mx-auto flex max-w-7xl flex-col gap-6 px-5 py-9 md:flex-row md:items-center md:justify-between">
+            <div className="flex items-center gap-4">
+              <Brand className="h-12" />
+              <p className="max-w-xs text-sm text-ink-soft">Nền tảng trao đổi khảo sát dành cho sinh viên Việt Nam. Cho đi 5 phút, nhận lại cả trăm phiếu.</p>
             </div>
-            <div className="flex flex-wrap gap-x-6 gap-y-2 text-sm text-ink-soft">
-              <Link href="/khao-sat" className="hover:text-brand-600">Khảo sát</Link>
-              <Link href="/bang-xep-hang" className="hover:text-brand-600">Bảng xếp hạng</Link>
-              <Link href="/thong-ke" className="hover:text-brand-600">Thống kê</Link>
-              <Link href="/quy-dinh" className="hover:text-brand-600">Quy định cộng đồng</Link>
-              <Link href="/nang-cap" className="hover:text-brand-600">Nâng cấp</Link>
+            <div className="flex flex-col gap-3 md:items-end">
+              <div className="flex flex-wrap gap-x-5 gap-y-2 text-sm font-semibold text-ink">
+                <Link href="/khao-sat" className="hover:text-brand-600">Khảo sát</Link>
+                <Link href="/bang-xep-hang" className="hover:text-brand-600">Bảng xếp hạng</Link>
+                <Link href="/thong-ke" className="hover:text-brand-600">Thống kê</Link>
+                <Link href="/quy-dinh" className="hover:text-brand-600">Quy định</Link>
+                <Link href="/nang-cap" className="hover:text-brand-600">Nâng cấp</Link>
+              </div>
+              <p className="text-xs text-ink-mute">© 2026 SurveySpark · Dành cho sinh viên Việt Nam · Hỗ trợ: 0816 133 458</p>
             </div>
           </div>
         </footer>
         <HelpBubble />
+        <SparkClicks />
       </body>
     </html>
   );

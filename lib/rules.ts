@@ -92,11 +92,11 @@ export function isLocked(u: User) {
 }
 
 export function tier(rep: number) {
-  if (rep >= 95) return { name: 'Kim cương', color: 'from-cyan-400 to-brand-500', emoji: '💎' };
-  if (rep >= 85) return { name: 'Uy tín cao', color: 'from-brand-500 to-pink-500', emoji: '🌟' };
-  if (rep >= 60) return { name: 'Tin cậy', color: 'from-emerald-400 to-teal-500', emoji: '✅' };
-  if (rep >= 30) return { name: 'Cảnh báo', color: 'from-amber-400 to-orange-500', emoji: '⚠️' };
-  return { name: 'Bị hạn chế', color: 'from-rose-500 to-red-600', emoji: '⛔' };
+  if (rep >= 95) return { name: 'Kim cương', color: 'bg-brand-500', emoji: '💎' };
+  if (rep >= 85) return { name: 'Uy tín cao', color: 'bg-ink', emoji: '🌟' };
+  if (rep >= 60) return { name: 'Tin cậy', color: 'bg-brand-300', emoji: '✅' };
+  if (rep >= 30) return { name: 'Cảnh báo', color: 'bg-pink-400', emoji: '⚠️' };
+  return { name: 'Bị hạn chế', color: 'bg-rose-400', emoji: '⛔' };
 }
 
 export function notify(db: DB, userId: string, text: string, tone: Notif['tone'] = 'info', href?: string) {

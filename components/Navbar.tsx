@@ -4,7 +4,7 @@ import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
 import { AnimatePresence, motion } from 'motion/react';
 import { useEffect, useRef, useState } from 'react';
-import { Bell, ChevronDown, Home, LogOut, Menu, Shield, User as UserIcon, X, BarChart3, FileText, Coins, BookOpen } from 'lucide-react';
+import { Bell, Home, LogOut, Menu, Shield, User as UserIcon, X, BarChart3, FileText, Zap, BookOpen, CreditCard } from 'lucide-react';
 import clsx from 'clsx';
 import { Avatar, Brand } from './ui';
 import { logout, markNotifsRead } from '@/app/actions';
@@ -62,18 +62,17 @@ export default function Navbar({ user, notifs }: { user: NavUser; notifs: N[] })
   const active = (href: string) => (href === '/' ? path === '/' : path.startsWith(href));
 
   return (
-    <header className={clsx('sticky top-0 z-50 transition-all duration-300', scrolled ? 'bg-white/90 backdrop-blur-sm shadow-[0_1px_0_rgba(123,97,255,.08)]' : 'bg-transparent')}>
-      <div className="mx-auto flex h-[72px] max-w-7xl items-center justify-between px-5">
-        <Link href="/" className="shrink-0"><Brand /></Link>
+    <header className={clsx('sticky top-0 z-50 transition-all duration-300', scrolled ? 'border-b-2 border-ink bg-cream' : 'border-b-2 border-transparent bg-transparent')}>
+      <div className="mx-auto flex h-[78px] max-w-7xl items-center justify-between gap-3 px-5">
+        <Link href="/" className="shrink-0" aria-label="SurveySpark – Trang chủ"><Brand className="h-12 sm:h-14" /></Link>
 
-        <nav className="hidden items-center gap-1 lg:flex">
+        <nav className="hidden items-center gap-0.5 rounded-full border-2 border-ink bg-white p-1 shadow-sticker lg:flex">
           {LINKS.map((l) => (
-            <Link key={l.href} href={l.href} className="relative rounded-full px-4 py-2.5 text-[15px] font-medium text-ink transition hover:text-brand-600">
+            <Link key={l.href} href={l.href} className="relative rounded-full px-4 py-2 text-[14px] font-semibold text-ink transition hover:text-brand-600">
               {active(l.href) && (
-                <motion.span layoutId="nav-pill" className="absolute inset-0 rounded-full bg-white shadow-glass" transition={{ type: 'spring', stiffness: 380, damping: 30 }} />
+                <motion.span layoutId="nav-pill" className="absolute inset-0 rounded-full bg-brand-500" transition={{ type: 'spring', stiffness: 420, damping: 30 }} />
               )}
-              <span className={clsx('relative flex items-center gap-1.5', active(l.href) && 'text-brand-600 font-semibold')}>
-                {l.icon && active(l.href) && <l.icon className="h-4 w-4" />}
+              <span className={clsx('relative flex items-center gap-1.5', active(l.href) && 'text-white')}>
                 {l.label}
               </span>
             </Link>
@@ -83,13 +82,13 @@ export default function Navbar({ user, notifs }: { user: NavUser; notifs: N[] })
         <div className="flex items-center gap-2">
           {user ? (
             <>
-              <Link href="/ho-so" className="hidden items-center gap-1.5 rounded-full bg-gradient-to-r from-amber-100 to-amber-50 px-3 py-1.5 text-sm font-bold text-amber-700 ring-1 ring-amber-200 sm:flex" title="Điểm hiện có">
-                <Coins className="h-4 w-4" /> {user.points.toLocaleString('vi-VN')}
+              <Link href="/ho-so" className="hidden items-center gap-1.5 rounded-full border-2 border-ink bg-peach px-3 py-1.5 text-sm font-extrabold text-ink shadow-sticker transition hover:-translate-y-0.5 sm:flex" title="Điểm hiện có">
+                <Zap className="h-4 w-4" fill="currentColor" /> {user.points.toLocaleString('vi-VN')}
               </Link>
               <div ref={bellRef} className="relative">
                 <button
                   aria-label="Thông báo"
-                  className="relative grid h-11 w-11 place-items-center rounded-full transition hover:bg-white/70"
+                  className="relative grid h-11 w-11 place-items-center rounded-full border-2 border-ink bg-white shadow-sticker transition hover:-translate-y-0.5"
                   onClick={async () => {
                     setBell((b) => !b);
                     if (!bell && unread) {
@@ -99,10 +98,10 @@ export default function Navbar({ user, notifs }: { user: NavUser; notifs: N[] })
                   }}
                 >
                   <motion.span animate={unread ? { rotate: [0, -14, 12, -8, 6, 0] } : {}} transition={{ duration: 0.9, repeat: Infinity, repeatDelay: 4 }}>
-                    <Bell className="h-6 w-6" />
+                    <Bell className="h-5 w-5" />
                   </motion.span>
                   {unread > 0 && (
-                    <span className="absolute right-1.5 top-1.5 grid h-5 min-w-5 place-items-center rounded-full bg-gradient-to-r from-pink-500 to-rose-500 px-1 text-[10px] font-bold text-white ring-2 ring-white">
+                    <span className="absolute -right-1.5 -top-1.5 grid h-5 min-w-5 place-items-center rounded-full border-2 border-ink bg-rose-400 px-1 text-[10px] font-extrabold text-white">
                       {unread > 9 ? '9+' : unread}
                     </span>
                   )}
@@ -137,9 +136,8 @@ export default function Navbar({ user, notifs }: { user: NavUser; notifs: N[] })
                 </AnimatePresence>
               </div>
               <div ref={menuRef} className="relative">
-                <button onClick={() => setMenu((m) => !m)} className="flex items-center gap-1.5 rounded-full bg-white/60 p-1 pr-2.5 shadow-sm ring-1 ring-white transition hover:bg-white">
-                  <Avatar name={user.name} hue={user.avatarHue} size={40} />
-                  <ChevronDown className={clsx('h-4 w-4 transition', menu && 'rotate-180')} />
+                <button onClick={() => setMenu((m) => !m)} className="rounded-full shadow-sticker transition hover:-translate-y-0.5" aria-label="Tài khoản">
+                  <Avatar name={user.name} hue={0} size={44} />
                 </button>
                 <AnimatePresence>
                   {menu && (
@@ -158,7 +156,7 @@ export default function Navbar({ user, notifs }: { user: NavUser; notifs: N[] })
                         { href: '/quan-ly', label: 'Khảo sát của tôi', icon: FileText },
                         { href: '/thong-ke', label: 'Thống kê nền tảng', icon: BarChart3 },
                         { href: '/quy-dinh', label: 'Quy định cộng đồng', icon: BookOpen },
-                        ...(user.role === 'admin' ? [{ href: '/admin', label: 'Quản trị', icon: Shield }] : []),
+                        ...(user.role === 'admin' ? [{ href: '/admin', label: 'Quản trị', icon: Shield }, { href: '/quan-tri/thanh-toan', label: 'Duyệt thanh toán', icon: CreditCard }] : []),
                       ].map((i) => (
                         <Link key={i.href} href={i.href} className="flex items-center gap-3 rounded-2xl px-3 py-2.5 text-sm transition hover:bg-brand-50">
                           <i.icon className="h-4 w-4 text-brand-600" /> {i.label}
@@ -176,11 +174,11 @@ export default function Navbar({ user, notifs }: { user: NavUser; notifs: N[] })
             </>
           ) : (
             <div className="hidden items-center gap-2 sm:flex">
-              <Link href="/dang-nhap" className="btn text-ink hover:text-brand-600">Đăng nhập</Link>
-              <Link href="/dang-ky" className="btn-primary">Đăng ký miễn phí</Link>
+              <Link href="/dang-nhap" className="btn-ghost py-2">Đăng nhập</Link>
+              <Link href="/dang-ky" className="btn-primary py-2">Đăng ký</Link>
             </div>
           )}
-          <button className="grid h-11 w-11 place-items-center rounded-full lg:hidden" onClick={() => setMobile((m) => !m)} aria-label="Menu">
+          <button className="grid h-11 w-11 place-items-center rounded-full border-2 border-ink bg-white shadow-sticker lg:hidden" onClick={() => setMobile((m) => !m)} aria-label="Menu">
             {mobile ? <X /> : <Menu />}
           </button>
         </div>
@@ -190,7 +188,7 @@ export default function Navbar({ user, notifs }: { user: NavUser; notifs: N[] })
           <motion.nav initial={{ height: 0, opacity: 0 }} animate={{ height: 'auto', opacity: 1 }} exit={{ height: 0, opacity: 0 }} className="glass-strong mx-4 mb-3 overflow-hidden rounded-3xl lg:hidden">
             <div className="flex flex-col p-2">
               {LINKS.map((l) => (
-                <Link key={l.href} href={l.href} className={clsx('rounded-2xl px-4 py-3 font-medium', active(l.href) && 'bg-brand-50 text-brand-700')}>{l.label}</Link>
+                <Link key={l.href} href={l.href} className={clsx('rounded-2xl px-4 py-3 font-bold', active(l.href) ? 'bg-brand-500 text-white' : 'hover:bg-brand-50')}>{l.label}</Link>
               ))}
               {!user && (
                 <div className="flex gap-2 p-2">

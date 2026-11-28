@@ -82,7 +82,7 @@ export default function RulesPage() {
             <div className="card">
               <h2 className="text-lg font-bold">{s.t}</h2>
               <ul className="mt-3 space-y-2 text-ink-soft">
-                {s.items.map((x) => <li key={x} className="flex gap-2"><span className="mt-2 h-1.5 w-1.5 shrink-0 rounded-full bg-gradient-to-r from-brand-500 to-pink-500" />{x}</li>)}
+                {s.items.map((x) => <li key={x} className="flex gap-2"><span className="mt-2 h-1.5 w-1.5 shrink-0 rounded-full bg-brand-500" />{x}</li>)}
               </ul>
             </div>
           </Reveal>

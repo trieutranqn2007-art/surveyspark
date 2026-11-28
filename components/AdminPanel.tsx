@@ -46,7 +46,7 @@ export default function AdminPanel({ disputes, purchases, surveys, users, meId }
           <button key={t.k} onClick={() => setTab(t.k)} className={clsx('card flex items-center gap-3 p-4 text-left transition', tab === t.k && 'ring-2 ring-brand-500')}>
             <t.icon className="h-6 w-6 text-brand-600" />
             <span className="flex-1 font-semibold">{t.l}</span>
-            {t.n > 0 && <span className="grid h-7 min-w-7 place-items-center rounded-full bg-gradient-to-r from-pink-500 to-rose-500 px-2 text-xs font-bold text-white">{t.n}</span>}
+            {t.n > 0 && <span className="grid h-7 min-w-7 place-items-center rounded-full bg-rose-500 px-2 text-xs font-bold text-white">{t.n}</span>}
           </button>
         ))}
       </div>

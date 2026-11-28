@@ -30,14 +30,14 @@ export default async function ManagePage() {
 
       <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
         {[
-          { icon: Coins, l: 'Điểm trong ví', v: user.points, c: 'from-amber-400 to-orange-400' },
-          { icon: CheckCircle2, l: 'Phiếu hợp lệ đã nhận', v: totals.approved, c: 'from-emerald-400 to-teal-500' },
-          { icon: Hourglass, l: 'Phiếu chờ bạn duyệt', v: totals.pending, c: 'from-brand-500 to-pink-500' },
-          { icon: XCircle, l: 'Phiếu rác bị chặn', v: totals.rejected, c: 'from-rose-400 to-pink-500' },
+          { icon: Coins, l: 'Điểm trong ví', v: user.points, c: 'bg-pink-400 text-ink' },
+          { icon: CheckCircle2, l: 'Phiếu hợp lệ đã nhận', v: totals.approved, c: 'bg-white text-ink' },
+          { icon: Hourglass, l: 'Phiếu chờ bạn duyệt', v: totals.pending, c: 'bg-ink text-pink-400' },
+          { icon: XCircle, l: 'Phiếu rác bị chặn', v: totals.rejected, c: 'bg-brand-200 text-ink' },
         ].map((x, i) => (
           <Reveal key={x.l} delay={i * 0.06}>
             <div className="card flex items-center gap-4">
-              <span className={`grid h-12 w-12 place-items-center rounded-2xl bg-gradient-to-br ${x.c} text-white`}><x.icon className="h-6 w-6" /></span>
+              <span className={`grid h-12 w-12 place-items-center rounded-2xl border-2 border-ink shadow-sticker ${x.c}`}><x.icon className="h-6 w-6" /></span>
               <div><p className="text-2xl font-extrabold"><CountUp value={x.v} /></p><p className="text-sm text-ink-soft">{x.l}</p></div>
             </div>
           </Reveal>
@@ -70,7 +70,7 @@ export default async function ManagePage() {
                 </div>
                 <div className="w-full md:w-72">
                   <div className="mb-1 flex justify-between text-sm"><b>{c.approved}/{s.target}</b><span className="text-ink-mute">{pct}%</span></div>
-                  <div className="h-2.5 overflow-hidden rounded-full bg-brand-100"><div className="h-full rounded-full bg-gradient-to-r from-brand-500 to-pink-500" style={{ width: `${pct}%` }} /></div>
+                  <div className="h-2.5 overflow-hidden rounded-full bg-brand-100"><div className="h-full rounded-full bg-brand-500" style={{ width: `${pct}%` }} /></div>
                 </div>
                 <ArrowRight className="hidden h-5 w-5 text-brand-500 transition group-hover:translate-x-1 md:block" />
               </Link>

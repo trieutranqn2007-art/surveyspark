@@ -18,7 +18,7 @@ export default function Leaderboard({ boards }: { boards: Record<'week' | 'all' 
       <div className="glass mx-auto mb-10 flex w-fit gap-1 rounded-full p-1.5">
         {([['week', 'Tuần này'], ['all', 'Mọi thời điểm'], ['rep', 'Uy tín cao nhất']] as const).map(([v, l]) => (
           <button key={v} onClick={() => setK(v)} className="relative rounded-full px-5 py-2.5 text-sm font-semibold">
-            {k === v && <motion.span layoutId="lb" className="absolute inset-0 rounded-full bg-gradient-to-r from-brand-600 to-pink-500 shadow-glow" />}
+            {k === v && <motion.span layoutId="lb" className="absolute inset-0 rounded-full bg-brand-500 shadow-glow" />}
             <span className={clsx('relative', k === v ? 'text-white' : 'text-ink-soft')}>{l}</span>
           </button>
         ))}
@@ -37,14 +37,14 @@ export default function Leaderboard({ boards }: { boards: Record<'week' | 'all' 
                     <div key={i} className="flex flex-col items-center">
                       {e && (
                         <motion.div initial={{ opacity: 0, scale: 0.5 }} animate={{ opacity: 1, scale: 1 }} transition={{ delay: 0.2 + (rank - 1) * 0.15, type: 'spring' }} className="mb-3 flex flex-col items-center text-center">
-                          {rank === 1 && <Crown className="mb-1 h-8 w-8 animate-float text-amber-400" fill="currentColor" />}
+                          {rank === 1 && <Crown className="mb-1 h-8 w-8 animate-float text-pink-400" fill="currentColor" />}
                           <Avatar name={e.name} hue={e.hue} size={rank === 1 ? 84 : 64} />
                           <p className="mt-2 line-clamp-1 font-bold">{e.name}</p>
                           <p className="text-sm text-ink-mute">{e.score} {unit}</p>
                         </motion.div>
                       )}
-                      <motion.div initial={{ height: 0 }} animate={{ height: 'auto' }} transition={{ delay: 0.1 * i, duration: 0.6 }} className={clsx('w-full overflow-hidden rounded-t-3xl', h, rank === 1 ? 'bg-gradient-to-b from-amber-300 to-amber-400' : rank === 2 ? 'bg-gradient-to-b from-slate-200 to-slate-300' : 'bg-gradient-to-b from-orange-200 to-orange-300')}>
-                        <p className="pt-3 text-center text-3xl font-extrabold text-white drop-shadow">{rank}</p>
+                      <motion.div initial={{ height: 0 }} animate={{ height: 'auto' }} transition={{ delay: 0.1 * i, duration: 0.6 }} className={clsx('w-full overflow-hidden rounded-t-3xl border-2 border-b-0 border-ink', h, rank === 1 ? 'bg-brand-500' : rank === 2 ? 'bg-pink-400' : 'bg-brand-200')}>
+                        <p className="pt-3 text-center text-3xl font-extrabold text-ink">{rank}</p>
                       </motion.div>
                     </div>
                   );

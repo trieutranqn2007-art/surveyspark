@@ -232,11 +232,11 @@ export default function FillFlow({ surveyId, state, reward, estMinutes, minSecon
         <span className={clsx('chip font-mono text-sm', ready ? 'bg-emerald-50 text-emerald-700' : 'bg-amber-50 text-amber-700')}>⏱ {fmt(elapsed)}</span>
       </div>
       <div className="mt-2 h-1.5 overflow-hidden rounded-full bg-brand-100">
-        <div className={clsx('h-full rounded-full transition-all', left < 120 ? 'bg-rose-500' : 'bg-gradient-to-r from-brand-500 to-pink-500')} style={{ width: `${Math.min(100, (elapsed / state.maxSeconds) * 100)}%` }} />
+        <div className={clsx('h-full rounded-full transition-all', left < 120 ? 'bg-rose-500' : 'bg-brand-500')} style={{ width: `${Math.min(100, (elapsed / state.maxSeconds) * 100)}%` }} />
       </div>
       <p className={clsx('mt-1 text-right text-xs', left < 120 ? 'font-semibold text-rose-600' : 'text-ink-mute')}>{left > 0 ? `Còn ${fmt(left)} trước khi phiên tự huỷ` : 'Đã quá thời gian tối đa'}</p>
 
-      <div className="mt-3 rounded-2xl bg-gradient-to-r from-brand-600 to-pink-500 p-4 text-white">
+      <div className="mt-3 rounded-2xl bg-brand-500 p-4 text-white">
         <p className="text-xs uppercase tracking-wider text-white/80">Mã theo dõi của bạn</p>
         <div className="mt-1 flex items-center justify-between gap-2">
           <span className="font-mono text-2xl font-extrabold tracking-wider">{state.token}</span>
