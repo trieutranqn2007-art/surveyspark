@@ -1,15 +1,19 @@
 'use server';
 
 import bcrypt from 'bcryptjs';
+import { resolveMx } from 'dns/promises';
+import crypto from 'crypto';
 import { revalidatePath } from 'next/cache';
 import { redirect } from 'next/navigation';
-import { mutate, ActionError } from '@/lib/db';
+import { mutate, readDB, ActionError } from '@/lib/db';
 import { createSession, destroySession, sessionUserId, deviceId, ipHash } from '@/lib/auth';
-import { mailEnabled, sendWelcomeEmail, readVerifyToken } from '@/lib/mail';
+import { vietQrDataUrl } from '@/lib/vietqr';
+import { mailEnabled, sendWelcomeEmail, readVerifyToken, sendAdminPaymentEmail, sendPurchaseResultEmail, readPayToken } from '@/lib/mail';
 import type { DB, Gender, Region, Survey, User } from '@/lib/types';
 import {
   RULES, uid, token6, tx, notify, addRep, approveResponse, rejectResponse, isLocked, isPremium,
   matches, todayCount, sharesDevice, validFormUrl, buildFormLink, surveyCounts, lockUser, PACKS,
+  checkName, DISPOSABLE, dailyCapFor, maxSecondsFor, BANK, refCodeOf,
 } from '@/lib/rules';
 
 export type Result<T = object> = ({ ok: true } & T) | { ok: false; error: string };
@@ -40,10 +44,40 @@ function me(db: DB, id: string | null, opts: { allowLocked?: boolean } = {}): Us
   return u;
 }
 
+/** Khi hệ thống gửi được email, phải xác nhận email trước khi điền / đăng khảo sát (chặn tài khoản rác). */
+function requireVerified(u: User) {
+  if (mailEnabled() && !u.emailVerified)
+    fail('Bạn cần xác nhận email trước (mở hộp thư, bấm “Xác nhận email”). Không thấy thư? Vào Hồ sơ → Gửi lại email.');
+}
+
 function admin(db: DB, id: string | null) {
   const u = me(db, id, { allowLocked: true });
   if (u.role !== 'admin') fail('Chỉ admin mới làm được thao tác này.');
   return u;
+}
+
+const sharesDeviceWith = (u: User, dev: string) => dev !== 'unknown' && u.deviceIds.includes(dev);
+
+/** Gmail bỏ qua dấu chấm và phần sau dấu + -> a.b+1@gmail.com và ab@gmail.com là một hộp thư. */
+function canonicalEmail(email: string) {
+  const [local, domain] = email.toLowerCase().split('@');
+  if (domain === 'gmail.com' || domain === 'googlemail.com') return local.split('+')[0].replace(/\./g, '') + '@gmail.com';
+  return local.split('+')[0] + '@' + domain;
+}
+
+/** Tên miền email phải nhận được thư thật (có bản ghi MX) và không phải dịch vụ mail rác. */
+async function checkEmailDomain(email: string) {
+  const domain = email.split('@')[1]?.toLowerCase() ?? '';
+  if (DISPOSABLE.some((d) => domain === d || domain.endsWith('.' + d))) fail('Không chấp nhận email tạm thời / mail rác. Hãy dùng Gmail hoặc email trường.');
+  if (['gmail.com', 'outlook.com', 'hotmail.com', 'yahoo.com', 'icloud.com'].includes(domain) || domain.endsWith('.edu.vn')) return;
+  try {
+    const mx = await Promise.race([resolveMx(domain), new Promise<null>((r) => setTimeout(() => r(null), 3000))]);
+    if (mx && mx.length === 0) fail('Tên miền email này không nhận được thư. Hãy kiểm tra lại địa chỉ email.');
+  } catch (e) {
+    if (e instanceof ActionError) throw e;
+    const code = (e as { code?: string }).code;
+    if (code === 'ENOTFOUND' || code === 'ENODATA') fail('Tên miền email không tồn tại. Hãy kiểm tra lại địa chỉ email (ví dụ: ten@gmail.com).');
+  }
 }
 
 /* ---------------- AUTH ---------------- */
@@ -61,7 +95,14 @@ export async function register(_: unknown, f: FormData): Promise<Result> {
     const birthYear = Number(f.get('birthYear'));
     if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) fail('Email không hợp lệ.');
     if (password.length < 8) fail('Mật khẩu cần ít nhất 8 ký tự.');
-    if (name.length < 2) fail('Vui lòng nhập họ tên.');
+    // chống bot: ô bẫy ẩn phải trống, và form không thể được điền xong trong < 4 giây
+    if (str(f, 'website')) fail('Đăng ký không hợp lệ.');
+    const openedAt = Number(f.get('t') ?? 0);
+    if (!openedAt || Date.now() - openedAt < 4000) fail('Bạn thao tác quá nhanh, vui lòng thử lại.');
+    const nameErr = checkName(name);
+    if (nameErr) fail(nameErr);
+    await checkEmailDomain(email);
+    const refCode = str(f, 'ref', 20).toUpperCase();
     if (!school || !major) fail('Vui lòng nhập trường và ngành học.');
     if (!['1', '2', '3', '4', '5', 'sau-dh'].includes(year)) fail('Chọn năm học.');
     if (!['nam', 'nu', 'khac'].includes(gender)) fail('Chọn giới tính.');
@@ -72,18 +113,26 @@ export async function register(_: unknown, f: FormData): Promise<Result> {
     const dev = await deviceId();
     const ip = await ipHash();
     const id = await mutate((db) => {
-      if (Object.values(db.users).some((u) => u.email === email)) fail('Email này đã được đăng ký.');
+      const canon = canonicalEmail(email);
+      if (Object.values(db.users).some((u) => u.email === email || canonicalEmail(u.email) === canon)) fail('Email này (hoặc một biến thể của nó) đã được đăng ký.');
       const recent = (db.signups[ip] ?? []).filter((t) => Date.now() - t < 86400000);
       if (recent.length >= RULES.signupPerIpPerDay) fail('Mạng này đã tạo quá nhiều tài khoản hôm nay, vui lòng thử lại vào ngày mai hoặc dùng mạng khác.');
       if (dev !== 'unknown' && Object.values(db.users).filter((u) => u.deviceIds.includes(dev)).length >= RULES.accountsPerDevice)
         fail('Thiết bị này đã có tài khoản. Mỗi người chỉ được 1 tài khoản, hãy đăng nhập lại tài khoản cũ.');
       db.signups[ip] = [...recent, Date.now()];
       const user: User = {
-        id: uid('u'), email, passHash, name, school, major, year, gender, region, birthYear,
+        id: uid('u'), email, passHash, school, major, year, gender, region, birthYear,
         role: 'user',
         createdAt: Date.now(), points: 0, reputation: RULES.rep.start, strikes: [], lockCount: 0,
         deviceIds: [dev], ipHash: ip, approvedCount: 0, rejectedCount: 0, avatarHue: Math.floor(Math.random() * 360),
+        name: name.trim().replace(/\s+/g, ' '),
+        refCode: crypto.randomBytes(4).toString('hex').toUpperCase().slice(0, 6),
       };
+      const referrer = refCode ? Object.values(db.users).find((u) => refCodeOf(u) === refCode) : undefined;
+      if (referrer && !sharesDeviceWith(referrer, dev)) {
+        user.referredBy = referrer.id;
+        notify(db, referrer.id, `🤝 ${user.name} vừa đăng ký bằng link mời của bạn. Khi bạn ấy xác nhận email và có ${RULES.referralNeedApproved} phiếu hợp lệ, bạn được +${RULES.referralReward} điểm.`, 'info', '/ho-so');
+      }
       db.users[user.id] = user;
       // cảnh báo admin nếu thiết bị đã gắn với tài khoản khác
       const twins = Object.values(db.users).filter((u) => u.id !== user.id && u.deviceIds.includes(dev));
@@ -149,7 +198,11 @@ export async function updateProfile(_: unknown, f: FormData): Promise<Result> {
     await mutate((db) => {
       const u = me(db, sid, { allowLocked: true });
       const name = str(f, 'name', 60);
-      if (name.length >= 2) u.name = name;
+      if (name && name !== u.name) {
+        const err = checkName(name);
+        if (err) fail(err);
+        u.name = name.trim().replace(/\s+/g, ' ');
+      }
       const school = str(f, 'school', 120); if (school) u.school = school;
       const major = str(f, 'major', 120); if (major) u.major = major;
       const year = str(f, 'year', 10); if (['1', '2', '3', '4', '5', 'sau-dh'].includes(year)) u.year = year;
@@ -241,6 +294,7 @@ export async function createSurvey(_: unknown, f: FormData): Promise<Result<{ id
 
     const id = await mutate((db) => {
       const u = me(db, sid, { allowLocked: true });
+      requireVerified(u);
       const prem = isPremium(u);
       const active = Object.values(db.surveys).filter((s) => s.ownerId === u.id && (s.status === 'active' || s.status === 'paused')).length;
       const cap = prem ? RULES.maxActiveSurveysPremium : RULES.maxActiveSurveys;
@@ -253,6 +307,7 @@ export async function createSurvey(_: unknown, f: FormData): Promise<Result<{ id
       const s: Survey = {
         id: uid('s'), ownerId: u.id, title, description, field, url, trackingEntryId: trackingEntryId || undefined,
         estMinutes, minSeconds: Math.max(45, Math.round(estMinutes * 60 * 0.35)), reward, target, completionCode,
+        maxSeconds: Math.min(90 * 60, Math.max(15 * 60, estMinutes * 60 * 4)), hookSecret: crypto.randomBytes(12).toString('hex'),
         check: checkQ ? { question: checkQ, options: checkOpts, answer: checkAns } : undefined,
         filters: {
           schools, majors,
@@ -330,6 +385,22 @@ export async function boostSurvey(surveyId: string): Promise<Result> {
   return r;
 }
 
+/** Lấy khoá đồng bộ Google Form (tạo nếu chưa có). reset=true: tắt bắt buộc đồng bộ để cài lại. */
+export async function syncKey(surveyId: string, reset = false): Promise<Result<{ key: string; connected: boolean }>> {
+  const sid = await sessionUserId();
+  return guard(async () => {
+    const out = await mutate((db) => {
+      const u = me(db, sid, { allowLocked: true });
+      const s = db.surveys[surveyId];
+      if (!s || (s.ownerId !== u.id && u.role !== 'admin')) fail('Không tìm thấy khảo sát.');
+      if (!s.hookSecret) s.hookSecret = crypto.randomBytes(12).toString('hex');
+      if (reset) { s.hookLastAt = undefined; s.hookUnmatched = 0; }
+      return { key: `${s.id}.${s.hookSecret}`, connected: !!s.hookLastAt };
+    });
+    return { ok: true, ...out };
+  });
+}
+
 export async function reportSurvey(surveyId: string, reason: string): Promise<Result> {
   const sid = await sessionUserId();
   return guard(async () => {
@@ -362,6 +433,7 @@ export async function startResponse(surveyId: string): Promise<Result<{ response
       const s = db.surveys[surveyId];
       if (!s || s.status !== 'active') fail('Khảo sát không còn nhận phiếu.');
       if (s.ownerId === u.id) fail('Bạn không thể tự điền khảo sát của mình.');
+      requireVerified(u);
       const owner = db.users[s.ownerId];
       if (!owner || owner.banned) fail('Khảo sát không còn khả dụng.');
       if (sharesDevice(u, owner)) fail('Tài khoản của bạn và chủ form dùng chung thiết bị, nên không được điền chéo (chống tự tạo phiếu ảo).');
@@ -371,7 +443,8 @@ export async function startResponse(surveyId: string): Promise<Result<{ response
       const prior = Object.values(db.responses).filter((r) => r.surveyId === s.id && r.userId === u.id && r.status === 'expired');
       if (prior.some((r) => r.codeAttempts > 0) || prior.length >= 2) fail('Bạn đã huỷ / bỏ dở khảo sát này trước đó nên không thể làm lại.');
       if (!matches(s, u)) fail('Bạn không thuộc đối tượng khảo sát này.');
-      if (todayCount(db, u.id) >= RULES.dailyCap) fail(`Bạn đã đạt giới hạn ${RULES.dailyCap} phiếu/ngày. Nghỉ ngơi và quay lại vào ngày mai nhé!`);
+      const cap = dailyCapFor(u);
+      if (todayCount(db, u.id) >= cap) fail(`Bạn đã đạt giới hạn ${cap} phiếu/ngày${isPremium(u) ? '' : ' (Premium được 40)'}. Giới hạn này chống việc cày điểm bằng điền bừa hàng loạt. Quay lại vào ngày mai nhé!`);
       const c = surveyCounts(db, s.id);
       if (c.approved + c.pending + c.started >= s.target) fail('Khảo sát đã đủ người đang điền. Hãy thử lại sau.');
       if (owner.points < s.reward) {
@@ -403,6 +476,7 @@ export async function cancelResponse(responseId: string): Promise<Result> {
       const r = db.responses[responseId];
       if (!r || r.userId !== u.id || r.status !== 'started') fail('Không tìm thấy phiên.');
       r.status = 'expired';
+      r.autoReason = 'Người điền huỷ';
       tx(db, r.ownerId, r.reward, 'refund', 'Hoàn ký quỹ: người điền huỷ phiên');
     });
     return { ok: true };
@@ -420,7 +494,21 @@ export async function submitResponse(responseId: string, code: string, checkAnsw
       if (!r || r.userId !== u.id) fail('Không tìm thấy phiên.');
       if (r.status !== 'started') fail('Phiên này đã được nộp hoặc hết hạn.');
       const s = db.surveys[r.surveyId];
-      const seconds = Math.round((Date.now() - r.startedAt) / 1000);
+      // 0a) Quá thời gian tối đa -> phiên tự huỷ
+      const maxSec = maxSecondsFor(s);
+      if (Date.now() - r.startedAt > maxSec * 1000) {
+        r.status = 'expired';
+        r.autoReason = 'Quá thời gian tối đa';
+        tx(db, r.ownerId, r.reward, 'refund', `Hoàn điểm phiên hết hạn: ${s.title}`);
+        addRep(u, RULES.timeoutRepPenalty);
+        return { status: 'expired', message: `Phiên đã quá thời gian tối đa ${Math.round(maxSec / 60)} phút nên bị huỷ (uy tín ${RULES.timeoutRepPenalty}). Bạn có thể chọn khảo sát khác.` };
+      }
+      // 0b) Đồng bộ Google Form: nếu chủ form đã bật, phải có tín hiệu "đã nộp" từ chính Google Form
+      if (s.hookLastAt && !r.formSubmittedAt) {
+        return { status: 'retry', message: 'Hệ thống chưa nhận được phiếu của bạn từ Google Form. Bạn đã bấm “Gửi” ở cuối form chưa? Nếu rồi, đợi 5–10 giây rồi bấm xác nhận lại.' };
+      }
+      // thời gian làm bài: ưu tiên mốc Google Form ghi nhận (chính xác hơn lúc bấm xác nhận trên web)
+      const seconds = Math.round(((r.formSubmittedAt ?? Date.now()) - r.startedAt) / 1000);
       // 1) Thời gian tối thiểu
       if (seconds < s.minSeconds) {
         r.submittedAt = Date.now();
@@ -566,25 +654,139 @@ export async function markNotifsRead(): Promise<Result> {
 /* ---------------- PURCHASES ---------------- */
 
 
-export async function requestPurchase(pack: keyof typeof PACKS): Promise<Result<{ ref: string }>> {
+export type PayInfo = { id: string; ref: string; pack: string; price: number; qr: string; status: string; bank: typeof BANK };
+
+const payInfo = async (p: { id: string; ref: string; pack: string; price: number; status: string }): Promise<PayInfo> => ({
+  id: p.id, ref: p.ref, pack: p.pack, price: p.price, status: p.status, qr: await vietQrDataUrl(BANK.napasBin, BANK.account, p.price, p.ref), bank: BANK,
+});
+
+/** Bước 1: chọn gói -> tạo yêu cầu + mã QR có sẵn số tiền và nội dung chuyển khoản. */
+export async function requestPurchase(pack: keyof typeof PACKS): Promise<Result<{ pay: PayInfo }>> {
   const sid = await sessionUserId();
   const r = await guard(async () => {
     const p = PACKS[pack];
     if (!p) fail('Gói không tồn tại.');
-    const ref = await mutate((db) => {
+    const pay = await mutate((db) => {
       const u = me(db, sid, { allowLocked: true });
-      if (Object.values(db.purchases).some((x) => x.userId === u.id && x.status === 'pending')) fail('Bạn đang có một yêu cầu chờ xác nhận.');
-      const ref = 'SS' + Math.random().toString(36).slice(2, 8).toUpperCase();
+      const open = Object.values(db.purchases).find((x) => x.userId === u.id && (x.status === 'pending' || x.status === 'claimed'));
+      if (open?.status === 'claimed') fail(`Bạn đã báo chuyển khoản cho “${open.pack}” (mã ${open.ref}), shop đang kiểm tra. Vui lòng đợi email xác nhận.`);
+      if (open) open.status = 'cancelled'; // đổi gói khi chưa chuyển khoản -> huỷ yêu cầu cũ
+      const ref = 'SS' + crypto.randomBytes(3).toString('hex').toUpperCase();
       const id = uid('p');
       db.purchases[id] = { id, userId: u.id, pack: p.name, points: p.points, premiumDays: p.premiumDays, price: p.price, status: 'pending', at: Date.now(), ref };
-      for (const a of Object.values(db.users).filter((x) => x.role === 'admin'))
-        notify(db, a.id, `💳 ${u.name} yêu cầu mua “${p.name}” (${ref}).`, 'info', '/admin');
-      return ref;
+      return { ...db.purchases[id] };
     });
-    return { ok: true, ref };
+    return { ok: true, pay: await payInfo(pay) };
   });
   revalidatePath('/nang-cap');
   return r;
+}
+
+/** Bước 2: người mua bấm "Tôi đã chuyển khoản" -> email cho admin kèm nút duyệt / từ chối. */
+export async function claimPaid(id: string): Promise<Result> {
+  const sid = await sessionUserId();
+  const r = await guard(async () => {
+    const info = await mutate((db) => {
+      const u = me(db, sid, { allowLocked: true });
+      const p = db.purchases[id];
+      if (!p || p.userId !== u.id) fail('Không tìm thấy yêu cầu.');
+      if (p.status === 'claimed') return null;
+      if (p.status !== 'pending') fail('Yêu cầu này đã được xử lý hoặc đã huỷ.');
+      p.status = 'claimed';
+      p.claimedAt = Date.now();
+      for (const a of Object.values(db.users).filter((x) => x.role === 'admin'))
+        notify(db, a.id, `💳 ${u.name} báo đã chuyển ${p.price.toLocaleString('vi-VN')}đ cho “${p.pack}” (nội dung ${p.ref}).`, 'info', '/admin');
+      notify(db, u.id, `Đã ghi nhận chuyển khoản “${p.pack}” (${p.ref}). Shop sẽ kiểm tra và gửi email xác nhận sớm nhất.`, 'info', '/nang-cap');
+      return { p: { ...p }, buyer: { name: u.name, email: u.email } };
+    });
+    if (info) {
+      try {
+        await sendAdminPaymentEmail(info.p, info.buyer);
+      } catch (e) {
+        console.error('[mail] admin payment failed', e);
+      }
+    }
+    return { ok: true };
+  });
+  revalidatePath('/nang-cap');
+  return r;
+}
+
+/** Người mua huỷ yêu cầu (khi chưa được duyệt). */
+export async function cancelPurchase(id: string): Promise<Result> {
+  const sid = await sessionUserId();
+  const r = await guard(async () => {
+    await mutate((db) => {
+      const u = me(db, sid, { allowLocked: true });
+      const p = db.purchases[id];
+      if (!p || p.userId !== u.id) fail('Không tìm thấy yêu cầu.');
+      if (p.status !== 'pending' && p.status !== 'claimed') fail('Yêu cầu đã được xử lý, không huỷ được.');
+      if (p.status === 'claimed')
+        for (const a of Object.values(db.users).filter((x) => x.role === 'admin'))
+          notify(db, a.id, `${u.name} đã huỷ yêu cầu “${p.pack}” (${p.ref}) sau khi báo chuyển khoản. Nếu đã nhận tiền, hãy liên hệ hoàn tiền.`, 'warn', '/admin');
+      p.status = 'cancelled';
+    });
+    return { ok: true };
+  });
+  revalidatePath('/nang-cap');
+  return r;
+}
+
+/** Đổi điểm dư lấy Premium (điểm dư có chỗ dùng). */
+export async function redeemPremium(): Promise<Result> {
+  const sid = await sessionUserId();
+  const r = await guard(async () => {
+    await mutate((db) => {
+      const u = me(db, sid, { allowLocked: true });
+      const { days, cost } = RULES.premiumByPoints;
+      if (u.points < cost) fail(`Cần ${cost} điểm để đổi ${days} ngày Premium (bạn đang có ${u.points}).`);
+      tx(db, u.id, -cost, 'purchase', `Đổi ${cost} điểm lấy ${days} ngày Premium`);
+      u.premiumUntil = Math.max(Date.now(), u.premiumUntil ?? 0) + days * 86400000;
+      notify(db, u.id, `👑 Đã đổi ${cost} điểm lấy ${days} ngày Premium!`, 'good', '/nang-cap');
+    });
+    return { ok: true };
+  });
+  revalidatePath('/nang-cap');
+  return r;
+}
+
+/** Duyệt / từ chối thanh toán (dùng chung cho trang admin và link trong email). */
+async function decidePurchaseCore(id: string, decision: 'approved' | 'rejected', by: string, note = '') {
+  const out = await mutate((db) => {
+    const p = db.purchases[id];
+    if (!p) fail('Không tìm thấy yêu cầu.');
+    if (p.status === 'approved' || p.status === 'rejected') fail(`Yêu cầu ${p.ref} đã được ${p.status === 'approved' ? 'duyệt' : 'từ chối'} trước đó.`);
+    if (p.status === 'cancelled') fail(`Người mua đã huỷ yêu cầu ${p.ref}.`);
+    p.status = decision;
+    p.decidedAt = Date.now();
+    p.decidedBy = by;
+    p.note = note.slice(0, 200) || undefined;
+    const u = db.users[p.userId];
+    if (decision === 'approved' && u) {
+      tx(db, u.id, p.points, 'purchase', p.pack);
+      if (p.premiumDays) u.premiumUntil = Math.max(Date.now(), u.premiumUntil ?? 0) + p.premiumDays * 86400000;
+      notify(db, u.id, `💜 “${p.pack}” đã kích hoạt: +${p.points} điểm${p.premiumDays ? `, Premium ${p.premiumDays} ngày` : ''}.`, 'good', '/nang-cap');
+    } else if (u) notify(db, u.id, `Yêu cầu “${p.pack}” (${p.ref}) chưa được xác nhận. Liên hệ ${BANK.phone} (Zalo) để được hỗ trợ.`, 'warn', '/nang-cap');
+    return { p: { ...p }, buyer: u ? { name: u.name, email: u.email } : null };
+  });
+  if (out.buyer) {
+    try {
+      await sendPurchaseResultEmail(out.p, out.buyer);
+    } catch (e) {
+      console.error('[mail] purchase result failed', e);
+    }
+  }
+  return out.p;
+}
+
+/** Duyệt từ link trong email (không cần đăng nhập, link ký bằng khoá bí mật, hết hạn sau 14 ngày). */
+export async function decidePurchaseByToken(token: string, decision: 'approved' | 'rejected'): Promise<Result<{ ref: string; pack: string }>> {
+  return guard(async () => {
+    const id = await readPayToken(token);
+    if (!id) fail('Liên kết không hợp lệ hoặc đã hết hạn.');
+    const p = await decidePurchaseCore(id, decision, 'email');
+    return { ok: true, ref: p.ref, pack: p.pack };
+  });
 }
 
 /* ---------------- ADMIN ---------------- */
@@ -606,21 +808,11 @@ export async function claimAdmin(_: unknown, f: FormData): Promise<Result> {
   return r;
 }
 
-export async function adminPurchase(id: string, decision: 'approved' | 'rejected'): Promise<Result> {
+export async function adminPurchase(id: string, decision: 'approved' | 'rejected', note = ''): Promise<Result> {
   const sid = await sessionUserId();
   const r = await guard(async () => {
-    await mutate((db) => {
-      admin(db, sid);
-      const p = db.purchases[id];
-      if (!p || p.status !== 'pending') fail('Yêu cầu không hợp lệ.');
-      p.status = decision;
-      const u = db.users[p.userId];
-      if (decision === 'approved' && u) {
-        tx(db, u.id, p.points, 'purchase', p.pack);
-        if (p.premiumDays) u.premiumUntil = Math.max(Date.now(), u.premiumUntil ?? 0) + p.premiumDays * 86400000;
-        notify(db, u.id, `💜 “${p.pack}” đã kích hoạt: +${p.points} điểm${p.premiumDays ? `, Premium ${p.premiumDays} ngày` : ''}.`, 'good', '/nang-cap');
-      } else if (u) notify(db, u.id, `Yêu cầu “${p.pack}” (${p.ref}) không được xác nhận.`, 'warn', '/nang-cap');
-    });
+    const a = admin(await readDB(), sid);
+    await decidePurchaseCore(id, decision, a.email, note);
     return { ok: true };
   });
   revalidatePath('/admin');

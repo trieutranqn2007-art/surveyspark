@@ -12,9 +12,10 @@ import { reviewResponses, setSurveyStatus, boostSurvey, raiseTarget } from '@/ap
 import { REJECT_REASONS } from '@/lib/rules';
 import { parseCSV, scan } from '@/lib/csv';
 import { Alert, Avatar, CountUp } from './ui';
+import SyncSetup from './SyncSetup';
 
-type Row = { id: string; token: string; status: string; seconds: number | null; submittedAt: number | null; startedAt: number; reason: string | null; dispute: string | null; name: string; hue: number; rep: number; school: string; year: string };
-type S = { id: string; title: string; status: string; target: number; reward: number; minSeconds: number; estMinutes: number; completionCode: string; trackingEntryId: string | null; url: string; boostedUntil: number; hiddenReason: string | null; createdAt: number; hasCheck: boolean };
+type Row = { id: string; token: string; status: string; seconds: number | null; submittedAt: number | null; startedAt: number; reason: string | null; dispute: string | null; formSynced: boolean; name: string; hue: number; rep: number; school: string; year: string };
+type S = { id: string; title: string; status: string; target: number; reward: number; minSeconds: number; estMinutes: number; completionCode: string; trackingEntryId: string | null; url: string; boostedUntil: number; hiddenReason: string | null; createdAt: number; hasCheck: boolean; synced: boolean; unmatched: number };
 
 const ST: Record<string, [string, string]> = {
   started: ['Đang làm', 'bg-sky-50 text-sky-700'],
@@ -158,6 +159,8 @@ export default function ReviewPanel({ survey: s, counts, rows, points, premium }
 
       <AnimatePresence>{msg && <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} className="mt-5"><Alert tone={msg.tone}>{msg.text}</Alert></motion.div>}</AnimatePresence>
 
+      <SyncSetup surveyId={s.id} connected={s.synced} unmatched={s.unmatched} hasTracking={!!s.trackingEntryId} />
+
       {/* Scanner */}
       <motion.div initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.15 }} className="mt-6 overflow-hidden rounded-[2rem] bg-gradient-to-r from-ink to-brand-800 text-white">
         <button onClick={() => setScanOpen((v) => !v)} className="flex w-full items-center gap-4 p-6 text-left">
@@ -264,6 +267,7 @@ export default function ReviewPanel({ survey: s, counts, rows, points, premium }
                     <td className="p-4">{r.status === 'pending' && <input type="checkbox" className="accent-brand-600" checked={sel.has(r.id)} onChange={() => toggle(r.id)} />}</td>
                     <td className="p-4">
                       <span className="font-mono font-bold">{r.token}</span>
+                      {s.synced && <span className={clsx('ml-1.5 chip', r.formSynced ? 'bg-emerald-50 text-emerald-700' : 'bg-ink/5 text-ink-mute')} title="Tín hiệu từ Google Form">{r.formSynced ? '🔗 đã nộp form' : 'chưa có tín hiệu'}</span>}
                       {f && <ul className="mt-1 space-y-0.5">{f.map((x) => <li key={x} className="flex gap-1 text-xs text-rose-600"><AlertTriangle className="mt-0.5 h-3 w-3 shrink-0" />{x}</li>)}</ul>}
                     </td>
                     <td className="p-4">

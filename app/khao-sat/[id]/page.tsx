@@ -2,7 +2,8 @@ import { notFound } from 'next/navigation';
 import Link from 'next/link';
 import { readDB } from '@/lib/db';
 import { currentUser } from '@/lib/auth';
-import { buildFormLink, matches, ownerStats, surveyCounts, isLocked, YEARS, GENDERS, REGIONS } from '@/lib/rules';
+import { buildFormLink, matches, ownerStats, surveyCounts, isLocked, YEARS, GENDERS, REGIONS, maxSecondsFor, RULES } from '@/lib/rules';
+import { mailEnabled } from '@/lib/mail';
 import { Avatar, Reveal } from '@/components/ui';
 import FillFlow from '@/components/FillFlow';
 import { Clock, Coins, Users, ShieldCheck, CalendarClock, Timer, ArrowLeft } from 'lucide-react';
@@ -21,9 +22,15 @@ export default async function SurveyDetail({ params }: { params: Promise<{ id: s
   if (!user) state = { kind: 'guest' };
   else if (user.id === s.ownerId) state = { kind: 'owner' };
   else if (resp?.status === 'started')
-    state = { kind: 'started', responseId: resp.id, token: resp.token, link: buildFormLink(s, resp.token), startedAt: resp.startedAt, attemptsLeft: 3 - resp.codeAttempts, check: s.check ? { question: s.check.question, options: s.check.options } : null, minSeconds: s.minSeconds };
-  else if (resp) state = { kind: 'done', status: resp.status, reason: resp.autoReason ?? resp.rejectReason, reward: resp.reward, token: resp.token };
+    state = { kind: 'started', responseId: resp.id, token: resp.token, link: buildFormLink(s, resp.token), startedAt: resp.startedAt, attemptsLeft: 3 - resp.codeAttempts, check: s.check ? { question: s.check.question, options: s.check.options } : null, minSeconds: s.minSeconds, maxSeconds: maxSecondsFor(s), synced: !!s.hookLastAt };
+  else if (resp)
+    state = {
+      kind: 'done', responseId: resp.id, status: resp.status, reason: resp.autoReason ?? resp.rejectReason, reward: resp.reward, token: resp.token,
+      dispute: resp.dispute?.status ?? null,
+      canDispute: resp.status === 'rejected' && !resp.dispute && Date.now() - (resp.reviewedAt ?? 0) < RULES.disputeWindowMs,
+    };
   else if (s.status !== 'active') state = { kind: 'closed' };
+  else if (mailEnabled() && !user.emailVerified) state = { kind: 'verify' };
   else if (isLocked(user)) state = { kind: 'blocked', reason: `Tài khoản đang bị khoá nhận điểm tới ${new Date(user.lockedUntil!).toLocaleString('vi-VN')}.` };
   else if (!matches(s, user)) state = { kind: 'blocked', reason: user.reputation < s.filters.minReputation ? `Khảo sát yêu cầu uy tín tối thiểu ${s.filters.minReputation} (bạn đang có ${user.reputation}).` : 'Hồ sơ của bạn không thuộc đối tượng khảo sát này.' };
   else state = { kind: 'ready' };
@@ -77,7 +84,7 @@ export default async function SurveyDetail({ params }: { params: Promise<{ id: s
 
         <div className="space-y-6">
           <Reveal delay={0.1}>
-            <FillFlow surveyId={s.id} state={state} reward={s.reward} estMinutes={s.estMinutes} />
+            <FillFlow surveyId={s.id} state={state} reward={s.reward} estMinutes={s.estMinutes} minSeconds={s.minSeconds} maxSeconds={maxSecondsFor(s)} synced={!!s.hookLastAt} redeemAfter={RULES.redeemAfter} />
           </Reveal>
           <Reveal delay={0.2}>
             <div className="card">

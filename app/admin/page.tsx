@@ -18,7 +18,7 @@ export default async function AdminPage() {
     id: r.id, token: r.token, survey: db.surveys[r.surveyId]?.title ?? '', surveyId: r.surveyId, respondent: name(r.userId), owner: name(r.ownerId),
     reason: r.rejectReason ?? '', text: r.dispute!.text, seconds: r.seconds ?? 0, at: r.dispute!.at, ownerRate: Math.round(ownerStats(db, r.ownerId).approveRate * 100),
   }));
-  const purchases = Object.values(db.purchases).filter((p) => p.status === 'pending').map((p) => ({ ...p, user: name(p.userId), email: db.users[p.userId]?.email ?? '' }));
+  const purchases = Object.values(db.purchases).filter((p) => p.status === 'claimed').map((p) => ({ ...p, user: name(p.userId), email: db.users[p.userId]?.email ?? '' }));
   const surveys = Object.values(db.surveys).filter((s) => s.status === 'hidden' || s.reports.length > 0).map((s) => ({
     id: s.id, title: s.title, owner: name(s.ownerId), status: s.status, url: s.url, reports: s.reports.map((r) => ({ who: name(r.userId), reason: r.reason, at: r.at })),
   }));

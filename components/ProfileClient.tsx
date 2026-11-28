@@ -1,6 +1,6 @@
 'use client';
 
-import { useActionState, useState, useTransition, startTransition } from 'react';
+import { useActionState, useEffect, useState, useTransition, startTransition } from 'react';
 import { useRouter } from 'next/navigation';
 import Link from 'next/link';
 import { AnimatePresence, motion } from 'motion/react';
@@ -9,6 +9,7 @@ import { Coins, Crown, ShieldAlert, GraduationCap, Scale, Loader2, Pencil, Check
 import { updateProfile, openDispute, resendVerifyEmail } from '@/app/actions';
 import { Alert, Avatar, CountUp, RepBar, Reveal } from './ui';
 import { YEARS, REGIONS } from '@/lib/rules';
+import { SCHOOLS, MAJORS } from '@/lib/vn-data';
 import type { Strike, Tx } from '@/lib/types';
 
 type U = {
@@ -16,6 +17,7 @@ type U = {
   points: number; reputation: number; tier: { name: string; color: string; emoji: string }; approved: number; rejected: number;
   locked: number | null; premiumUntil: number | null; strikes: Strike[]; recentStrikes: number; createdAt: number; eduEmail: boolean;
   verified: boolean; welcomePending: boolean; mailOn: boolean;
+  refCode: string; invited: number; invitedRewarded: number; redeemProgress: number;
 };
 type R = { id: string; title: string; surveyId: string; token: string; status: string; reward: number; submittedAt: number; reviewedAt: number | null; reason: string | null; dispute: { status: string; note: string | null } | null; canDispute: boolean };
 
@@ -26,7 +28,10 @@ const ST: Record<string, [typeof CheckCircle2, string, string]> = {
   auto_rejected: [XCircle, 'Hệ thống loại', 'text-rose-600'],
 };
 
-export default function ProfileClient({ user: u, responses, txs, strikesToLock }: { user: U; responses: R[]; txs: Tx[]; strikesToLock: number }) {
+export default function ProfileClient({ user: u, responses, txs, strikesToLock, rules }: { user: U; responses: R[]; txs: Tx[]; strikesToLock: number; rules: { redeemAfter: number; referralReward: number; referralNeed: number } }) {
+  const [refCopied, setRefCopied] = useState(false);
+  const [origin, setOrigin] = useState('');
+  useEffect(() => setOrigin(window.location.origin), []);
   const router = useRouter();
   const [edit, setEdit] = useState(false);
   const [state, action, saving] = useActionState(updateProfile, null);
@@ -79,8 +84,10 @@ export default function ProfileClient({ user: u, responses, txs, strikesToLock }
                 {edit && (
                   <motion.form onSubmit={(e) => { e.preventDefault(); const fd = new FormData(e.currentTarget); startTransition(() => action(fd)); }} initial={{ height: 0, opacity: 0 }} animate={{ height: 'auto', opacity: 1 }} exit={{ height: 0, opacity: 0 }} className="space-y-3 overflow-hidden pt-4">
                     <input name="name" defaultValue={u.name} className="input" />
-                    <input name="school" defaultValue={u.school} className="input" />
-                    <input name="major" defaultValue={u.major} className="input" />
+                    <input name="school" list="pf-truong" defaultValue={u.school} className="input" />
+                    <datalist id="pf-truong">{SCHOOLS.map((s) => <option key={s} value={s} />)}</datalist>
+                    <input name="major" list="pf-nganh" defaultValue={u.major} className="input" />
+                    <datalist id="pf-nganh">{MAJORS.map((s) => <option key={s} value={s} />)}</datalist>
                     <div className="grid grid-cols-2 gap-2">
                       <select name="year" defaultValue={u.year} className="input">{YEARS.map((y) => <option key={y.v} value={y.v}>{y.l}</option>)}</select>
                       <select name="region" defaultValue={u.region} className="input">{REGIONS.map((y) => <option key={y.v} value={y.v}>{y.l}</option>)}</select>
@@ -93,6 +100,15 @@ export default function ProfileClient({ user: u, responses, txs, strikesToLock }
                 )}
               </AnimatePresence>
             </div>
+          </div>
+          <div className="card mt-6">
+            <p className="flex items-center gap-2 font-bold">🤝 Mời bạn bè, nhận điểm</p>
+            <p className="mt-1 text-sm text-ink-soft">Bạn được <b>+{rules.referralReward} điểm</b> cho mỗi người đăng ký bằng link của bạn, sau khi họ xác nhận email và có {rules.referralNeed} phiếu hợp lệ (chống mời tài khoản ảo).</p>
+            <div className="mt-3 flex items-center gap-2 rounded-2xl bg-brand-50 p-2 pl-3">
+              <span className="flex-1 truncate font-mono text-xs text-brand-800">{origin}/dang-ky?ref={u.refCode}</span>
+              <button onClick={() => { navigator.clipboard.writeText(`${origin}/dang-ky?ref=${u.refCode}`); setRefCopied(true); setTimeout(() => setRefCopied(false), 1500); }} className="btn-primary px-3 py-1.5 text-xs">{refCopied ? 'Đã chép' : 'Chép link'}</button>
+            </div>
+            <p className="mt-2 text-xs text-ink-mute">Đã mời {u.invited} người · {u.invitedRewarded} người đã đủ điều kiện thưởng</p>
           </div>
         </Reveal>
 
@@ -156,7 +172,14 @@ export default function ProfileClient({ user: u, responses, txs, strikesToLock }
               )}
               {tab === 'strikes' && (
                 <div className="space-y-3">
-                  <Alert tone="info">{strikesToLock} cảnh cáo trong 30 ngày sẽ bị khoá nhận điểm 3 ngày. Bị khoá 3 lần sẽ bị đình chỉ tài khoản. Cảnh cáo được gỡ nếu khiếu nại thành công.</Alert>
+                  <Alert tone="info">{strikesToLock} cảnh cáo trong 30 ngày sẽ bị khoá nhận điểm 3 ngày. Bị khoá 3 lần sẽ bị đình chỉ tài khoản. Cảnh cáo được gỡ khi khiếu nại thành công hoặc khi chuộc lỗi.</Alert>
+                  {u.recentStrikes > 0 && (
+                    <div className="rounded-2xl bg-emerald-50 p-4 text-sm text-emerald-800">
+                      <p className="font-bold">🌱 Chuộc lỗi: {u.redeemProgress}/{rules.redeemAfter} phiếu hợp lệ liên tiếp</p>
+                      <div className="mt-2 h-2 overflow-hidden rounded-full bg-emerald-100"><div className="h-full rounded-full bg-emerald-500" style={{ width: `${(u.redeemProgress / rules.redeemAfter) * 100}%` }} /></div>
+                      <p className="mt-1 text-xs">Đủ {rules.redeemAfter} phiếu được duyệt liên tiếp sẽ tự gỡ 1 cảnh cáo. Bị loại thêm sẽ đếm lại từ đầu.</p>
+                    </div>
+                  )}
                   {u.strikes.length === 0 && <p className="py-8 text-center text-ink-mute">Tuyệt vời, bạn chưa có cảnh cáo nào 🌟</p>}
                   {u.strikes.map((s, i) => (
                     <div key={i} className={clsx('rounded-2xl p-4 text-sm ring-1', s.revoked ? 'bg-ink/5 text-ink-mute line-through ring-transparent' : 'bg-rose-50/70 ring-rose-100')}>

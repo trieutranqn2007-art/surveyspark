@@ -19,12 +19,12 @@ export default async function ManageSurvey({ params }: { params: Promise<{ id: s
       return {
         id: r.id, token: r.token, status: r.status, seconds: r.seconds ?? null, submittedAt: r.submittedAt ?? null, startedAt: r.startedAt,
         reason: r.autoReason ?? r.rejectReason ?? null, dispute: r.dispute?.status ?? null,
-        name: u?.name ?? '—', hue: u?.avatarHue ?? 0, rep: u?.reputation ?? 0, school: u?.school ?? '', year: u?.year ?? '',
+        formSynced: !!r.formSubmittedAt, name: u?.name ?? '—', hue: u?.avatarHue ?? 0, rep: u?.reputation ?? 0, school: u?.school ?? '', year: u?.year ?? '',
       };
     });
   return (
     <ReviewPanel
-      survey={{ id: s.id, title: s.title, status: s.status, target: s.target, reward: s.reward, minSeconds: s.minSeconds, estMinutes: s.estMinutes, completionCode: s.completionCode, trackingEntryId: s.trackingEntryId ?? null, url: s.url, boostedUntil: s.boostedUntil ?? 0, hiddenReason: s.hiddenReason ?? null, createdAt: s.createdAt, hasCheck: !!s.check }}
+      survey={{ id: s.id, title: s.title, status: s.status, target: s.target, reward: s.reward, minSeconds: s.minSeconds, estMinutes: s.estMinutes, completionCode: s.completionCode, trackingEntryId: s.trackingEntryId ?? null, url: s.url, boostedUntil: s.boostedUntil ?? 0, hiddenReason: s.hiddenReason ?? null, createdAt: s.createdAt, hasCheck: !!s.check, synced: !!s.hookLastAt, unmatched: s.hookUnmatched ?? 0 }}
       counts={surveyCounts(db, s.id)}
       rows={rows}
       points={db.users[s.ownerId]?.points ?? 0}

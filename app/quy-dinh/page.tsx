@@ -8,14 +8,18 @@ const sections = [
       `Mỗi người chỉ được dùng một tài khoản. Mỗi thiết bị tối đa ${RULES.accountsPerDevice} tài khoản, mỗi mạng tối đa ${RULES.signupPerIpPerDay} tài khoản mỗi ngày.`,
       'Tài khoản tạo trên cùng thiết bị với tài khoản khác không nhận điểm chào mừng và bị gắn cờ cho admin.',
       'Các tài khoản dùng chung thiết bị không được điền khảo sát của nhau.',
-      'Điểm chào mừng chỉ được cộng sau khi xác nhận email qua liên kết gửi về hộp thư.',
+      'Phải xác nhận email (liên kết gửi về hộp thư) mới được điền và đăng khảo sát; điểm chào mừng cũng cộng lúc này.',
+      'Không chấp nhận email tạm thời / mail rác; họ tên phải là tên thật (chữ cái, có họ và tên).',
       'Hồ sơ (giới tính, năm sinh) không sửa được sau khi đăng ký để tránh khai gian để lọt bộ lọc đối tượng.',
     ],
   },
   {
     t: '2. Điền khảo sát',
     items: [
-      `Tối đa ${RULES.dailyCap} phiếu mỗi ngày. Mỗi khảo sát chỉ điền một lần.`,
+      `Tối đa ${RULES.dailyCap} phiếu mỗi ngày (Premium: ${RULES.dailyCapPremium}) để chống cày điểm bằng điền bừa hàng loạt. Mỗi khảo sát chỉ điền một lần.`,
+      'Thời gian dự kiến, tối thiểu và tối đa hiện rõ trước khi bắt đầu; chỉ tính giờ khi bạn bấm “Bắt đầu tính giờ”.',
+      'Quá thời gian tối đa (gấp 4 lần dự kiến, trong khoảng 15–90 phút) phiên tự huỷ, uy tín −1. Bấm nhầm thì huỷ phiên ngay, không bị phạt.',
+      'Khảo sát bật “đồng bộ tự động” chỉ xác nhận được khi Google Form đã thật sự ghi nhận phiếu của bạn.',
       'Hệ thống bấm giờ từ lúc bấm Bắt đầu. Nộp nhanh hơn thời gian tối thiểu (khoảng 35% thời gian ước tính) sẽ bị loại tự động.',
       `Nhập sai mã hoàn thành ${RULES.maxCodeAttempts} lần sẽ bị loại. Sai câu hỏi kiểm tra sự chú ý sẽ bị loại.`,
       'Phiên làm bài tự hết hạn sau 3 giờ. Đã huỷ hoặc nhập sai mã thì không làm lại được khảo sát đó.',
@@ -30,6 +34,7 @@ const sections = [
       `${RULES.strikesToLock} cảnh cáo trong 30 ngày: khoá nhận điểm ${RULES.lockMs / 86400000} ngày.`,
       `Uy tín dưới ${RULES.rep.lockBelow}: khoá nhận điểm ${RULES.lockMsLowRep / 86400000} ngày.`,
       `Bị khoá ${RULES.locksToBan} lần: đình chỉ tài khoản.`,
+      `Chuộc lỗi: ${RULES.redeemAfter} phiếu hợp lệ liên tiếp sẽ tự gỡ 1 cảnh cáo.`,
     ],
   },
   {
@@ -45,13 +50,21 @@ const sections = [
   {
     t: '5. Khiếu nại',
     items: [
-      'Người điền được khiếu nại phiếu bị chủ form loại trong vòng 7 ngày.',
+      'Người điền được khiếu nại phiếu bị chủ form loại trong vòng 7 ngày, ngay trên trang khảo sát hoặc trong Hồ sơ → Phiếu đã điền.',
       'Nếu admin đảo quyết định: người điền được cộng điểm và gỡ cảnh cáo; chủ form bị thu lại điểm đã hoàn và trừ 10 uy tín.',
       'Phiếu bị hệ thống loại tự động (quá nhanh, sai mã, sai câu kiểm tra) không khiếu nại được vì dựa trên dữ liệu khách quan.',
     ],
   },
   {
-    t: '6. Giới hạn về mẫu nghiên cứu',
+    t: '6. Điểm, mời bạn và thanh toán',
+    items: [
+      `Điểm dư có thể đổi Premium (${RULES.premiumByPoints.cost} điểm = ${RULES.premiumByPoints.days} ngày) hoặc đẩy tin khảo sát lên đầu.`,
+      `Mời bạn bè: +${RULES.referralReward} điểm khi bạn được mời xác nhận email và có ${RULES.referralNeedApproved} phiếu hợp lệ.`,
+      'Thanh toán bằng chuyển khoản VietQR; gói được kích hoạt sau khi shop đối chiếu giao dịch và gửi email xác nhận. Hỗ trợ: 0816 133 458 (Zalo).',
+    ],
+  },
+  {
+    t: '7. Giới hạn về mẫu nghiên cứu',
     items: [
       'Người trả lời trên SurveySpark chủ yếu là sinh viên, nên phù hợp nhất với đề tài về sinh viên hoặc Gen Z.',
       'Hãy ghi rõ phương pháp chọn mẫu (mẫu thuận tiện qua nền tảng trao đổi khảo sát) và dùng báo cáo phiếu hợp lệ / bị loại khi viết phần làm sạch dữ liệu.',

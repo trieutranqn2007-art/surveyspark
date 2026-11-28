@@ -1,12 +1,13 @@
 'use client';
 
-import { useActionState, useState, startTransition, type FormEvent } from 'react';
+import { useActionState, useEffect, useState, startTransition, type FormEvent } from 'react';
 import Link from 'next/link';
 import { register } from '../actions';
 import AuthShell from '@/components/AuthShell';
 import { Alert } from '@/components/ui';
 import { Loader2, Sparkles, Eye, EyeOff } from 'lucide-react';
-import { YEARS, GENDERS, REGIONS } from '@/lib/rules';
+import { YEARS, GENDERS, REGIONS, checkName } from '@/lib/rules';
+import { SCHOOLS, MAJORS } from '@/lib/vn-data';
 import clsx from 'clsx';
 
 type Errs = Partial<Record<string, string>>;
@@ -14,7 +15,8 @@ type Errs = Partial<Record<string, string>>;
 function validate(f: FormData): Errs {
   const e: Errs = {};
   const v = (k: string) => String(f.get(k) ?? '').trim();
-  if (v('name').length < 2) e.name = 'Nhập họ tên (ít nhất 2 ký tự).';
+  const nameErr = checkName(v('name'));
+  if (nameErr) e.name = nameErr;
   if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(v('email'))) e.email = 'Email chưa đúng định dạng, ví dụ: ten@gmail.com';
   if (String(f.get('password') ?? '').length < 8) e.password = 'Mật khẩu cần ít nhất 8 ký tự.';
   if (!v('school')) e.school = 'Nhập tên trường.';
@@ -38,6 +40,13 @@ export default function RegisterPage() {
   const [errs, setErrs] = useState<Errs>({});
   const [show, setShow] = useState(false);
   const maxY = new Date().getFullYear() - 15;
+  const [openedAt, setOpenedAt] = useState(0);
+  const [ref, setRef] = useState('');
+  useEffect(() => {
+    setOpenedAt(Date.now());
+    const r = new URLSearchParams(window.location.search).get('ref');
+    if (r) setRef(r.toUpperCase().slice(0, 12));
+  }, []);
 
   function onSubmit(e: FormEvent<HTMLFormElement>) {
     // Tự gọi action thay vì dùng <form action> để form KHÔNG bị xoá trắng khi máy chủ báo lỗi.
@@ -61,14 +70,21 @@ export default function RegisterPage() {
       title={<>Tham gia<br /><span className="text-gradient">cộng đồng nghiên cứu</span></>}
       sub="Nhận ngay điểm chào mừng. Hồ sơ giúp form đến đúng người, nên hãy điền chính xác nhé (giới tính, năm sinh không đổi được sau khi đăng ký)."
     >
-      <form onSubmit={onSubmit} noValidate className="space-y-4">
+      <form onSubmit={onSubmit} noValidate className="relative space-y-4">
         <h2 className="text-2xl font-extrabold">Đăng ký</h2>
         <p className="text-sm text-ink-soft">Đã có tài khoản? <Link href="/dang-nhap" className="font-semibold text-brand-600 hover:underline">Đăng nhập</Link></p>
         {state && !state.ok && <Alert>{state.error}</Alert>}
+        {ref && <Alert tone="good">🤝 Bạn được bạn bè mời (mã <b>{ref}</b>). Cùng giúp nhau thu đủ phiếu nhé!</Alert>}
+        <input type="hidden" name="t" value={openedAt} />
+        <input type="hidden" name="ref" value={ref} />
+        {/* ô bẫy cho bot: người thật không thấy, bot hay tự điền */}
+        <div aria-hidden className="absolute -left-[9999px] h-0 w-0 overflow-hidden">
+          <label>Website<input name="website" tabIndex={-1} autoComplete="off" defaultValue="" /></label>
+        </div>
 
         <p className="pt-1 text-xs font-bold uppercase tracking-wider text-brand-600">1 · Tài khoản</p>
         <div>
-          <label className="label">Họ và tên</label>
+          <label className="label">Họ và tên (tên thật, có dấu)</label>
           <input name="name" className={cls('name')} placeholder="Nguyễn Văn A" autoComplete="name" />
           <Err m={errs.name} />
         </div>
@@ -92,12 +108,14 @@ export default function RegisterPage() {
         <div className="grid gap-4 sm:grid-cols-2">
           <div className="sm:col-span-2">
             <label className="label">Trường</label>
-            <input name="school" className={cls('school')} placeholder="VD: Đại học Ngoại thương" />
+            <input name="school" list="ds-truong" autoComplete="off" className={cls('school')} placeholder="Gõ vài chữ để chọn, VD: Ngoại thương" />
+            <datalist id="ds-truong">{SCHOOLS.map((s) => <option key={s} value={s} />)}</datalist>
             <Err m={errs.school} />
           </div>
           <div>
             <label className="label">Ngành</label>
-            <input name="major" className={cls('major')} placeholder="VD: Marketing" />
+            <input name="major" list="ds-nganh" autoComplete="off" className={cls('major')} placeholder="Gõ để chọn, VD: Marketing" />
+            <datalist id="ds-nganh">{MAJORS.map((s) => <option key={s} value={s} />)}</datalist>
             <Err m={errs.major} />
           </div>
           <div>

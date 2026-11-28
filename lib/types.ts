@@ -37,6 +37,10 @@ export interface User {
   emailVerified?: boolean;
   welcomePending?: boolean; // điểm chào mừng chờ xác nhận email
   lastVerifyMailAt?: number;
+  refCode?: string; // mã mời bạn bè
+  referredBy?: string; // userId người mời
+  referralRewarded?: boolean; // người mời đã được thưởng chưa
+  redeemProgress?: number; // số phiếu hợp lệ tích luỹ để chuộc 1 cảnh cáo
 }
 
 export interface CheckQuestion {
@@ -84,6 +88,10 @@ export interface Survey {
   boostedUntil?: number;
   hiddenReason?: string;
   reachedTargetAt?: number;
+  maxSeconds?: number; // quá thời gian này phiên tự hết hạn
+  hookSecret?: string; // khoá bí mật cho đồng bộ Google Form (Apps Script)
+  hookLastAt?: number; // lần cuối nhận tín hiệu đồng bộ -> bật bắt buộc đồng bộ
+  hookUnmatched?: number; // số tín hiệu có mã không khớp
 }
 
 export type ResponseStatus = 'started' | 'pending' | 'approved' | 'rejected' | 'auto_rejected' | 'expired';
@@ -113,6 +121,7 @@ export interface SurveyResponse {
   reviewedAt?: number;
   autoApproved?: boolean;
   dispute?: Dispute;
+  formSubmittedAt?: number; // thời điểm Google Form ghi nhận phiếu (qua đồng bộ)
 }
 
 export interface Tx {
@@ -141,9 +150,13 @@ export interface Purchase {
   points: number;
   premiumDays: number;
   price: number;
-  status: 'pending' | 'approved' | 'rejected';
+  status: 'pending' | 'claimed' | 'approved' | 'rejected' | 'cancelled';
   at: number;
   ref: string;
+  claimedAt?: number; // người mua bấm "Tôi đã chuyển khoản"
+  decidedAt?: number;
+  decidedBy?: string;
+  note?: string;
 }
 
 export interface DB {

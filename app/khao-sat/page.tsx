@@ -1,6 +1,6 @@
 import { readDB } from '@/lib/db';
 import { currentUser } from '@/lib/auth';
-import { matches, surveyCounts, todayCount, RULES, isLocked } from '@/lib/rules';
+import { matches, surveyCounts, todayCount, isLocked, dailyCapFor } from '@/lib/rules';
 import { PageHeader, Alert } from '@/components/ui';
 import Feed from '@/components/Feed';
 import Link from 'next/link';
@@ -21,10 +21,9 @@ export default async function SurveysPage() {
         id: s.id, title: s.title, description: s.description, field: s.field, estMinutes: s.estMinutes, reward: s.reward,
         target: s.target, approved: c.approved, boosted: (s.boostedUntil ?? 0) > Date.now(), deadline: s.deadline,
         owner: db.users[s.ownerId]?.name ?? 'Ẩn danh', matches: user ? matches(s, user) : true,
-        done: st ? label[st] : undefined, createdAt: s.createdAt, mine: user?.id === s.ownerId,
+        done: user?.id === s.ownerId ? '✦ Của bạn' : st ? label[st] : undefined, createdAt: s.createdAt, mine: user?.id === s.ownerId,
       };
     })
-    .filter((c) => !c.mine)
     .sort((a, b) => Number(b.boosted) - Number(a.boosted) || Number(!a.done) - Number(!b.done) || Number(b.matches) - Number(a.matches) || b.createdAt - a.createdAt);
 
   void mine;
@@ -39,7 +38,7 @@ export default async function SurveysPage() {
       >
         {user && (
           <div className="glass flex items-center gap-4 rounded-3xl px-5 py-3 text-sm">
-            <div><p className="text-ink-mute">Hôm nay</p><p className="text-lg font-extrabold">{today}/{RULES.dailyCap} phiếu</p></div>
+            <div><p className="text-ink-mute">Hôm nay</p><p className="text-lg font-extrabold" title="Giới hạn chống cày điểm bằng điền bừa hàng loạt. Premium được 40 phiếu/ngày.">{today}/{dailyCapFor(user)} phiếu</p></div>
             <div className="h-10 w-px bg-brand-100" />
             <div><p className="text-ink-mute">Ví điểm</p><p className="text-lg font-extrabold text-amber-600">{user.points}</p></div>
           </div>

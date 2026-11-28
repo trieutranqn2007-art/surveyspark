@@ -72,7 +72,8 @@ export default function AdminPanel({ disputes, purchases, surveys, users, meId }
           </div>
         )))}
 
-        {tab === 'purchases' && (purchases.length === 0 ? <Empty t="Không có yêu cầu thanh toán." /> : purchases.map((p) => (
+        {tab === 'purchases' && <Link href="/quan-tri/thanh-toan" className="btn-soft">Mở trang quản trị thanh toán đầy đủ →</Link>}
+        {tab === 'purchases' && (purchases.length === 0 ? <Empty t="Không có ai đang chờ duyệt chuyển khoản." /> : purchases.map((p) => (
           <div key={p.id} className="card flex flex-col gap-3 md:flex-row md:items-center">
             <div className="flex-1">
               <p className="font-bold">{p.pack} · {p.price.toLocaleString('vi-VN')}đ</p>

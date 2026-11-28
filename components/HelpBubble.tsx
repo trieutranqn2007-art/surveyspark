@@ -10,6 +10,10 @@ const FAQ = [
   { q: 'Đăng khảo sát mất bao nhiêu điểm?', a: 'Mỗi phiếu hợp lệ trả số điểm bằng số phút ước tính (tối thiểu 2). Điểm chỉ bị trừ khi có người bắt đầu điền; phiếu bị loại hay phiên hết hạn đều được hoàn lại.' },
   { q: 'Vì sao phiếu của tôi bị loại?', a: 'Có 3 lớp kiểm tra tự động: điền nhanh bất thường, sai mã hoàn thành 3 lần, sai câu hỏi kiểm tra sự chú ý. Ngoài ra chủ form có thể loại phiếu điền bừa và phải ghi rõ lý do. Bạn được khiếu nại trong 7 ngày.' },
   { q: 'Cảnh cáo và khoá tài khoản?', a: 'Mỗi phiếu bị loại = 1 cảnh cáo. 3 cảnh cáo trong 30 ngày sẽ bị khoá nhận điểm 3 ngày. Uy tín dưới 30 bị khoá 7 ngày. Bị khoá 3 lần thì đình chỉ tài khoản.' },
+  { q: 'Bấm nhầm “Bắt đầu”, thoát sao?', a: 'Bấm “Thoát / Huỷ” trong khung đang làm. Không bị phạt nếu bạn chưa nộp form, và được làm lại 1 lần. Quá thời gian tối đa thì phiên tự huỷ (uy tín −1).' },
+  { q: 'Bị loại rồi có chuộc lỗi được không?', a: 'Có! 5 phiếu hợp lệ liên tiếp tự gỡ 1 cảnh cáo, mỗi phiếu hợp lệ còn +1 uy tín. Bị chủ form loại oan thì khiếu nại ngay trên trang khảo sát đó.' },
+  { q: 'Dư nhiều điểm thì làm gì?', a: '150 điểm đổi được 7 ngày Premium (trang Nâng cấp), hoặc dùng đẩy khảo sát của bạn lên đầu danh sách.' },
+  { q: 'Sao giới hạn 20 phiếu/ngày?', a: 'Để không ai cày điểm bằng cách điền bừa hàng loạt. Premium được 40 phiếu/ngày.' },
   { q: 'Chủ form loại phiếu bừa để lấy data free?', a: 'Không được đâu: tỉ lệ duyệt của chủ form được công khai trên từng khảo sát, khiếu nại thành công thì chủ form bị trừ uy tín và thu lại điểm, tỉ lệ loại trên 40% sẽ bị gắn cờ cho admin.' },
 ];
 
