@@ -24,10 +24,11 @@ function validate(f: FormData): Errs {
   if (!v('year')) e.year = 'Chọn năm học.';
   if (!v('gender')) e.gender = 'Chọn giới tính.';
   const by = Number(v('birthYear'));
-  const maxY = new Date().getFullYear() - 15;
+  const maxY = new Date().getFullYear() - 16;
   if (!(by >= 1960 && by <= maxY)) e.birthYear = `Năm sinh từ 1960 đến ${maxY}.`;
   if (!v('region')) e.region = 'Chọn khu vực.';
   if (f.get('agree') !== 'on') e.agree = 'Bạn cần đồng ý với Quy định cộng đồng.';
+  if (f.get('privacy') !== 'on') e.privacy = 'Bạn cần đồng ý với Chính sách bảo mật.';
   return e;
 }
 
@@ -39,7 +40,7 @@ export default function RegisterPage() {
   const [state, action, pending] = useActionState(register, null);
   const [errs, setErrs] = useState<Errs>({});
   const [show, setShow] = useState(false);
-  const maxY = new Date().getFullYear() - 15;
+  const maxY = new Date().getFullYear() - 16;
   const [openedAt, setOpenedAt] = useState(0);
   const [ref, setRef] = useState('');
   useEffect(() => {
@@ -158,6 +159,13 @@ export default function RegisterPage() {
             <span>Tôi cam kết dùng 1 tài khoản duy nhất, điền khảo sát trung thực và đồng ý với <Link href="/quy-dinh" target="_blank" className="font-semibold text-brand-600 underline">Quy định cộng đồng</Link>.</span>
           </label>
           <Err m={errs.agree} />
+        </div>
+        <div>
+          <label className="flex items-start gap-2 text-sm text-ink-soft">
+            <input type="checkbox" name="privacy" className="mt-1 accent-brand-600" />
+            <span>Tôi đồng ý cho SurveySpark xử lý hồ sơ (trường, ngành, năm học, giới tính, năm sinh, khu vực) để ghép khảo sát phù hợp, theo <Link href="/chinh-sach-bao-mat" target="_blank" className="font-semibold text-brand-600 underline">Chính sách bảo mật</Link> và <Link href="/dieu-khoan" target="_blank" className="font-semibold text-brand-600 underline">Điều khoản sử dụng</Link>. Tôi có thể rút lại đồng ý bằng cách xoá tài khoản bất cứ lúc nào.</span>
+          </label>
+          <Err m={errs.privacy} />
         </div>
         {Object.keys(errs).length > 0 && <Alert>Còn {Object.keys(errs).length} ô chưa đúng, xem chữ đỏ ở trên nhé.</Alert>}
         <button disabled={pending} className="btn-primary w-full py-3.5 text-base">

@@ -6,7 +6,7 @@ import { useRouter } from 'next/navigation';
 import { AnimatePresence, motion } from 'motion/react';
 import { Copy, ExternalLink, Loader2, Play, Check, Flag, PartyPopper, XCircle, Hourglass, Lock, Clock, Timer, LogOut, Mail, RefreshCw, Scale, Sprout } from 'lucide-react';
 import clsx from 'clsx';
-import { startResponse, submitResponse, cancelResponse, reportSurvey, openDispute, resendVerifyEmail } from '@/app/actions';
+import { startResponse, submitResponse, cancelResponse, reportSurvey, openDispute, resendVerifyEmail, answerScreen } from '@/app/actions';
 import { Alert } from './ui';
 
 type State =
@@ -16,6 +16,7 @@ type State =
   | { kind: 'verify' }
   | { kind: 'blocked'; reason: string }
   | { kind: 'ready' }
+  | { kind: 'screen'; question: string; options: string[] }
   | { kind: 'started'; responseId: string; token: string; link: string; startedAt: number; attemptsLeft: number; check: { question: string; options: string[] } | null; minSeconds: number; maxSeconds: number; synced: boolean }
   | { kind: 'done'; responseId: string; status: string; reason?: string; reward: number; token: string; dispute: string | null; canDispute: boolean };
 
@@ -151,6 +152,27 @@ export default function FillFlow({ surveyId, state, reward, estMinutes, minSecon
       </div>
     );
   }
+
+  if (state.kind === 'screen')
+    return (
+      <div className={box}>
+        <span className="chip bg-ink text-white">Bước 1 · Sàng lọc đối tượng</span>
+        <h3 className="mt-3 text-xl font-bold">{state.question}</h3>
+        <p className="mt-1 text-sm text-ink-soft">Nhóm nghiên cứu chỉ cần một nhóm người cụ thể. Trả lời trung thực, chỉ được chọn 1 lần và không đổi được.</p>
+        <div className="mt-4 space-y-2">
+          {state.options.map((o, i) => (
+            <button key={i} type="button" onClick={() => setAns(i)} className={clsx('w-full rounded-2xl border-2 px-4 py-3 text-left text-sm font-semibold transition', ans === i ? 'border-ink bg-brand-500 text-white shadow-sticker' : 'border-ink/20 bg-white hover:border-ink')}>{o}</button>
+          ))}
+        </div>
+        {err && <div className="mt-3"><Alert>{err}</Alert></div>}
+        <button disabled={pending || ans === null} onClick={() => run(async () => {
+          const r = await answerScreen(surveyId, ans!);
+          if (!r.ok) return setErr(r.error);
+          setAns(null);
+          router.refresh();
+        })} className="btn-primary mt-4 w-full py-3.5">{pending ? <Loader2 className="h-5 w-5 animate-spin" /> : <Check className="h-5 w-5" />} Xác nhận câu trả lời</button>
+      </div>
+    );
 
   if (state.kind === 'ready')
     return (

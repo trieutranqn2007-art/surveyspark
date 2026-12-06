@@ -260,6 +260,7 @@ export function ownerStats(db: DB, ownerId: string) {
 
 export function matches(s: Survey, u: User) {
   const f = s.filters;
+  if (u.screened?.[s.id] === false) return false;
   if (f.genders.length && !f.genders.includes(u.gender)) return false;
   if (f.regions.length && !f.regions.includes(u.region)) return false;
   if (f.years.length && !f.years.includes(u.year)) return false;
@@ -269,6 +270,8 @@ export function matches(s: Survey, u: User) {
   if (u.reputation < f.minReputation) return false;
   return true;
 }
+
+export const POLICY_VERSION = '2026-12';
 
 export function todayCount(db: DB, userId: string) {
   const start = new Date();

@@ -41,6 +41,7 @@ export default function CreateSurveyForm({ points, premium }: { points: number; 
   const [target, setTarget] = useState(100);
   const [prefill, setPrefill] = useState('');
   const [entry, setEntry] = useState('');
+  const [useScreen, setUseScreen] = useState(false);
   const [useCheck, setUseCheck] = useState(true);
   const [ansIdx, setAnsIdx] = useState(0);
   const reward = Math.max(2, est);
@@ -156,6 +157,24 @@ export default function CreateSurveyForm({ points, premium }: { points: number; 
         )}
       </Section>
 
+      <Section n={5} title="Câu hỏi sàng lọc đối tượng" sub="Hỏi trước khi cho điền. Ai chọn đáp án không phù hợp sẽ bị từ chối, không tốn điểm của bạn. VD: “Bạn đã từng mua hàng trên TikTok Shop chưa?”">
+        <label className="flex items-center gap-2 text-sm font-semibold"><input type="checkbox" checked={useScreen} onChange={(e) => setUseScreen(e.target.checked)} className="accent-brand-600" /> Bật câu hỏi sàng lọc</label>
+        {useScreen && (
+          <>
+            <input name="screenQuestion" className="input" placeholder="VD: Trong 3 tháng qua bạn có mua hàng online không?" />
+            <div className="grid gap-2 sm:grid-cols-2">
+              {[0, 1, 2, 3].map((i) => (
+                <div key={i} className="flex items-center gap-2">
+                  <label className="flex shrink-0 items-center gap-1 text-xs font-semibold text-emerald-700" title="Đáp án được nhận"><input type="checkbox" name={`screenOk${i}`} defaultChecked={i === 0} className="accent-emerald-600" /> Nhận</label>
+                  <input name={`screenOpt${i}`} className="input" placeholder={`Đáp án ${i + 1}${i < 2 ? '' : ' (tuỳ chọn)'}`} />
+                </div>
+              ))}
+            </div>
+            <p className="text-xs text-ink-mute">Tích “Nhận” ở các đáp án được phép điền tiếp. Người trả lời không biết đáp án nào được nhận và chỉ được trả lời 1 lần.</p>
+          </>
+        )}
+      </Section>
+
       <motion.div initial={{ opacity: 0, y: 20 }} whileInView={{ opacity: 1, y: 0 }} viewport={{ once: true }} className="card sticky bottom-4 z-10">
         <div className="flex flex-col gap-4 md:flex-row md:items-center">
           <div className="flex flex-1 items-center gap-4">
@@ -168,7 +187,7 @@ export default function CreateSurveyForm({ points, premium }: { points: number; 
           <div className="space-y-2">
             <label className="flex items-start gap-2 text-xs text-ink-soft md:max-w-xs">
               <input type="checkbox" name="ethics" required className="mt-0.5 accent-brand-600" />
-              Tôi cam kết form không thu thập thông tin nhạy cảm (CCCD, mật khẩu, tài khoản ngân hàng), dữ liệu chỉ dùng cho học thuật.
+              Tôi cam kết form không thu thập thông tin nhạy cảm (CCCD, mật khẩu, tài khoản ngân hàng, sức khoẻ…), có ghi rõ mục đích ở đầu form, dữ liệu chỉ dùng cho học thuật và tuân thủ <a href="/chinh-sach-bao-mat" target="_blank" className="font-semibold text-brand-600 underline">Chính sách bảo mật</a>.
             </label>
             <button disabled={pending} className="btn-primary shine w-full px-8 py-3.5 text-base">
               {pending ? <Loader2 className="h-5 w-5 animate-spin" /> : <Rocket className="h-5 w-5" />} Đăng khảo sát

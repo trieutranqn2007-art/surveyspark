@@ -13,7 +13,7 @@ import type { DB, Gender, Region, Survey, User } from '@/lib/types';
 import {
   RULES, uid, token6, tx, notify, addRep, approveResponse, rejectResponse, isLocked, isPremium,
   matches, todayCount, sharesDevice, validFormUrl, buildFormLink, surveyCounts, lockUser, PACKS,
-  checkName, DISPOSABLE, dailyCapFor, maxSecondsFor, BANK, refCodeOf,
+  checkName, DISPOSABLE, dailyCapFor, maxSecondsFor, BANK, refCodeOf, POLICY_VERSION,
 } from '@/lib/rules';
 
 export type Result<T = object> = ({ ok: true } & T) | { ok: false; error: string };
@@ -107,8 +107,9 @@ export async function register(_: unknown, f: FormData): Promise<Result> {
     if (!['1', '2', '3', '4', '5', 'sau-dh'].includes(year)) fail('Chọn năm học.');
     if (!['nam', 'nu', 'khac'].includes(gender)) fail('Chọn giới tính.');
     if (!['bac', 'trung', 'nam'].includes(region)) fail('Chọn khu vực.');
-    if (!(birthYear >= 1960 && birthYear <= new Date().getFullYear() - 15)) fail('Năm sinh không hợp lệ (cần từ 15 tuổi trở lên).');
+    if (!(birthYear >= 1960 && birthYear <= new Date().getFullYear() - 16)) fail('Năm sinh không hợp lệ (cần từ 16 tuổi trở lên).');
     if (f.get('agree') !== 'on') fail('Bạn cần đồng ý với Quy định cộng đồng.');
+    if (f.get('privacy') !== 'on') fail('Bạn cần đồng ý với Chính sách bảo mật để hệ thống xử lý hồ sơ của bạn.');
     const passHash = await bcrypt.hash(password, 10);
     const dev = await deviceId();
     const ip = await ipHash();
@@ -127,6 +128,7 @@ export async function register(_: unknown, f: FormData): Promise<Result> {
         deviceIds: [dev], ipHash: ip, approvedCount: 0, rejectedCount: 0, avatarHue: Math.floor(Math.random() * 360),
         name: name.trim().replace(/\s+/g, ' '),
         refCode: crypto.randomBytes(4).toString('hex').toUpperCase().slice(0, 6),
+        consentAt: Date.now(), consentVersion: POLICY_VERSION,
       };
       const referrer = refCode ? Object.values(db.users).find((u) => refCodeOf(u) === refCode) : undefined;
       if (referrer && !sharesDeviceWith(referrer, dev)) {
@@ -279,6 +281,9 @@ export async function createSurvey(_: unknown, f: FormData): Promise<Result<{ id
     const checkQ = str(f, 'checkQuestion', 200);
     const checkOpts = [0, 1, 2, 3].map((i) => str(f, `checkOpt${i}`, 100)).filter(Boolean);
     const checkAns = Number(f.get('checkAnswer') ?? 0);
+    const scrQ = str(f, 'screenQuestion', 200);
+    const scrOpts = [0, 1, 2, 3].map((i) => str(f, `screenOpt${i}`, 100));
+    const scrAccept = [0, 1, 2, 3].filter((i) => f.get(`screenOk${i}`) === 'on' && scrOpts[i]);
 
     if (title.length < 8) fail('Tiêu đề cần ít nhất 8 ký tự.');
     if (description.length < 30) fail('Mô tả cần ít nhất 30 ký tự (mục đích nghiên cứu, đối tượng…).');
@@ -288,6 +293,7 @@ export async function createSurvey(_: unknown, f: FormData): Promise<Result<{ id
     if (!(target >= 10 && target <= 1000)) fail('Số phiếu mục tiêu từ 10 đến 1000.');
     if (completionCode.length < 4) fail('Mã hoàn thành cần ít nhất 4 ký tự.');
     if (checkQ && (checkOpts.length < 2 || checkAns < 0 || checkAns >= checkOpts.length)) fail('Câu hỏi kiểm tra cần ít nhất 2 đáp án và chọn đáp án đúng.');
+    if (scrQ && (scrOpts.filter(Boolean).length < 2 || !scrAccept.length || scrAccept.length === scrOpts.filter(Boolean).length)) fail('Câu hỏi sàng lọc cần ít nhất 2 đáp án, và phải có cả đáp án được nhận lẫn đáp án bị từ chối.');
     if (f.get('ethics') !== 'on') fail('Bạn cần cam kết đạo đức nghiên cứu.');
     const deadline = deadlineStr ? new Date(deadlineStr + 'T23:59:59+07:00').getTime() : undefined;
     if (deadline && deadline < Date.now()) fail('Hạn chót phải ở tương lai.');
@@ -309,6 +315,7 @@ export async function createSurvey(_: unknown, f: FormData): Promise<Result<{ id
         estMinutes, minSeconds: Math.max(45, Math.round(estMinutes * 60 * 0.35)), reward, target, completionCode,
         maxSeconds: Math.min(90 * 60, Math.max(15 * 60, estMinutes * 60 * 4)), hookSecret: crypto.randomBytes(12).toString('hex'),
         check: checkQ ? { question: checkQ, options: checkOpts, answer: checkAns } : undefined,
+        screen: scrQ ? (() => { const keep = [0, 1, 2, 3].filter((i) => scrOpts[i]); return { question: scrQ, options: keep.map((i) => scrOpts[i]), accept: keep.map((i, k) => (scrAccept.includes(i) ? k : -1)).filter((k) => k >= 0) }; })() : undefined,
         filters: {
           schools, majors,
           years: list(f, 'years'),
@@ -443,6 +450,7 @@ export async function startResponse(surveyId: string): Promise<Result<{ response
       const prior = Object.values(db.responses).filter((r) => r.surveyId === s.id && r.userId === u.id && r.status === 'expired');
       if (prior.some((r) => r.codeAttempts > 0) || prior.length >= 2) fail('Bạn đã huỷ / bỏ dở khảo sát này trước đó nên không thể làm lại.');
       if (!matches(s, u)) fail('Bạn không thuộc đối tượng khảo sát này.');
+      if (s.screen && u.screened?.[s.id] !== true) fail('Bạn cần trả lời câu hỏi sàng lọc trước.');
       const cap = dailyCapFor(u);
       if (todayCount(db, u.id) >= cap) fail(`Bạn đã đạt giới hạn ${cap} phiếu/ngày${isPremium(u) ? '' : ' (Premium được 40)'}. Giới hạn này chống việc cày điểm bằng điền bừa hàng loạt. Quay lại vào ngày mai nhé!`);
       const c = surveyCounts(db, s.id);
@@ -649,6 +657,57 @@ export async function markNotifsRead(): Promise<Result> {
     });
     return { ok: true };
   });
+}
+
+/* ---------------- SÀNG LỌC & QUYỀN DỮ LIỆU ---------------- */
+
+/** Trả lời câu hỏi sàng lọc của 1 khảo sát. Chỉ được trả lời 1 lần, không đổi được. */
+export async function answerScreen(surveyId: string, choice: number): Promise<Result<{ pass: boolean }>> {
+  const sid = await sessionUserId();
+  return guard(async () => {
+    const pass = await mutate((db) => {
+      const u = me(db, sid);
+      const s = db.surveys[surveyId];
+      if (!s || !s.screen) fail('Khảo sát không có câu hỏi sàng lọc.');
+      if (s.ownerId === u.id) fail('Đây là khảo sát của bạn.');
+      if (u.screened?.[s.id] !== undefined) return u.screened[s.id];
+      if (!(choice >= 0 && choice < s.screen.options.length)) fail('Chọn một đáp án.');
+      const ok = s.screen.accept.includes(choice);
+      u.screened = { ...(u.screened ?? {}), [s.id]: ok };
+      return ok;
+    });
+    revalidatePath(`/khao-sat/${surveyId}`);
+    revalidatePath('/khao-sat');
+    return { ok: true, pass };
+  });
+}
+
+/** Xoá tài khoản: ẩn danh hoá toàn bộ thông tin định danh, đóng khảo sát đang chạy, huỷ phiên đăng nhập. */
+export async function deleteAccount(_: unknown, f: FormData): Promise<Result> {
+  const sid = await sessionUserId();
+  const r = await guard(async () => {
+    const password = String(f.get('password') ?? '');
+    if (str(f, 'confirm') !== 'XOA') fail('Gõ đúng chữ XOA để xác nhận.');
+    const db0 = await readDB();
+    const u0 = sid ? db0.users[sid] : undefined;
+    if (!u0) fail('Bạn cần đăng nhập.');
+    if (!(await bcrypt.compare(password, u0.passHash))) fail('Mật khẩu không đúng.');
+    await mutate((db) => {
+      const u = db.users[sid!];
+      if (!u) return;
+      for (const s of Object.values(db.surveys)) if (s.ownerId === u.id && (s.status === 'active' || s.status === 'paused')) s.status = 'closed';
+      for (const p of Object.values(db.purchases ?? {})) if (p.userId === u.id && (p.status === 'pending' || p.status === 'claimed')) p.status = 'cancelled';
+      u.name = 'Tài khoản đã xoá';
+      u.email = `deleted-${u.id}@deleted.invalid`;
+      u.passHash = crypto.randomBytes(24).toString('hex');
+      u.school = ''; u.major = ''; u.deviceIds = []; u.ipHash = '';
+      u.refCode = undefined; u.deletedAt = Date.now(); u.banned = true; u.banReason = 'Tài khoản đã được chủ sở hữu xoá';
+      db.notifs = db.notifs.filter((n) => n.userId !== u.id);
+    });
+    return { ok: true };
+  });
+  if (r.ok) { await destroySession(); redirect('/?da-xoa=1'); }
+  return r;
 }
 
 /* ---------------- PURCHASES ---------------- */

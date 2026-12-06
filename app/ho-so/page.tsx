@@ -29,7 +29,7 @@ export default async function ProfilePage() {
         rejected: user.rejectedCount, locked: isLocked(user) ? user.lockedUntil! : null, premiumUntil: isPremium(user) ? user.premiumUntil! : null,
         strikes: user.strikes.slice().reverse(), recentStrikes, createdAt: user.createdAt, eduEmail: /\.edu(\.vn)?$/i.test(user.email.split('@')[1] ?? ''),
         verified: !!user.emailVerified, welcomePending: !!user.welcomePending, mailOn: mailEnabled(),
-        refCode: refCodeOf(user),
+        refCode: refCodeOf(user), consentAt: user.consentAt,
         invited: Object.values(db.users).filter((x) => x.referredBy === user.id).length,
         invitedRewarded: Object.values(db.users).filter((x) => x.referredBy === user.id && x.referralRewarded).length,
         redeemProgress: user.redeemProgress ?? 0,

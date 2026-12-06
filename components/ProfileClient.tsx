@@ -8,12 +8,13 @@ import clsx from 'clsx';
 import { Coins, Crown, ShieldAlert, GraduationCap, Scale, Loader2, Pencil, CheckCircle2, XCircle, Hourglass, BadgeCheck, MailCheck, Mail } from 'lucide-react';
 import { updateProfile, openDispute, resendVerifyEmail } from '@/app/actions';
 import { Alert, Avatar, CountUp, RepBar, Reveal } from './ui';
+import DataRights from './DataRights';
 import { YEARS, REGIONS } from '@/lib/rules';
 import { SCHOOLS, MAJORS } from '@/lib/vn-data';
 import type { Strike, Tx } from '@/lib/types';
 
 type U = {
-  name: string; email: string; school: string; major: string; year: string; region: string; yearLabel: string; regionLabel: string; hue: number;
+  name: string; email: string; school: string; major: string; year: string; region: string; yearLabel: string; regionLabel: string; hue: number; consentAt?: number;
   points: number; reputation: number; tier: { name: string; color: string; emoji: string }; approved: number; rejected: number;
   locked: number | null; premiumUntil: number | null; strikes: Strike[]; recentStrikes: number; createdAt: number; eduEmail: boolean;
   verified: boolean; welcomePending: boolean; mailOn: boolean;
@@ -110,6 +111,7 @@ export default function ProfileClient({ user: u, responses, txs, strikesToLock, 
             </div>
             <p className="mt-2 text-xs text-ink-mute">Đã mời {u.invited} người · {u.invitedRewarded} người đã đủ điều kiện thưởng</p>
           </div>
+          <DataRights consentAt={u.consentAt} />
         </Reveal>
 
         <Reveal delay={0.1}>

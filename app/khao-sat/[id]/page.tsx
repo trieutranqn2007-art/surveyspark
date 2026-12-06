@@ -32,7 +32,9 @@ export default async function SurveyDetail({ params }: { params: Promise<{ id: s
   else if (s.status !== 'active') state = { kind: 'closed' };
   else if (mailEnabled() && !user.emailVerified) state = { kind: 'verify' };
   else if (isLocked(user)) state = { kind: 'blocked', reason: `Tài khoản đang bị khoá nhận điểm tới ${new Date(user.lockedUntil!).toLocaleString('vi-VN')}.` };
+  else if (user.screened?.[s.id] === false) state = { kind: 'blocked', reason: 'Theo câu trả lời sàng lọc, bạn không thuộc nhóm đối tượng mà nghiên cứu này cần. Cảm ơn bạn, hãy thử khảo sát khác nhé!' };
   else if (!matches(s, user)) state = { kind: 'blocked', reason: user.reputation < s.filters.minReputation ? `Khảo sát yêu cầu uy tín tối thiểu ${s.filters.minReputation} (bạn đang có ${user.reputation}).` : 'Hồ sơ của bạn không thuộc đối tượng khảo sát này.' };
+  else if (s.screen && user.screened?.[s.id] !== true) state = { kind: 'screen', question: s.screen.question, options: s.screen.options };
   else state = { kind: 'ready' };
 
   const f = s.filters;
@@ -77,7 +79,8 @@ export default async function SurveyDetail({ params }: { params: Promise<{ id: s
             </div>
             <div className="mt-6 rounded-2xl bg-brand-50/70 p-4 text-sm">
               <p className="font-semibold">🎯 Đối tượng khảo sát</p>
-              <p className="mt-1 text-ink-soft">{target.length ? target.join(' · ') : 'Tất cả sinh viên'} · Uy tín tối thiểu {f.minReputation}</p>
+              <p className="mt-1 text-ink-soft">{target.length ? target.join(' · ') : 'Tất cả sinh viên'} · Uy tín tối thiểu {f.minReputation}{s.screen ? ' · Có câu hỏi sàng lọc' : ''}</p>
+              <p className="mt-2 text-xs text-ink-mute">Hệ thống tự so hồ sơ của bạn với đối tượng trên; ai không phù hợp sẽ không được điền, để dữ liệu của nhóm nghiên cứu đúng mẫu.</p>
             </div>
           </div>
         </Reveal>

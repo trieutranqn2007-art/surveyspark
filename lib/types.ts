@@ -10,6 +10,10 @@ export interface Strike {
 
 export interface User {
   id: string;
+  screened?: Record<string, boolean>; // kết quả câu hỏi sàng lọc theo từng khảo sát
+  consentAt?: number; // thời điểm đồng ý Chính sách bảo mật
+  consentVersion?: string;
+  deletedAt?: number; // đã xoá tài khoản (ẩn danh hoá)
   email: string;
   passHash: string;
   name: string;
@@ -92,6 +96,7 @@ export interface Survey {
   hookSecret?: string; // khoá bí mật cho đồng bộ Google Form (Apps Script)
   hookLastAt?: number; // lần cuối nhận tín hiệu đồng bộ -> bật bắt buộc đồng bộ
   hookUnmatched?: number; // số tín hiệu có mã không khớp
+  screen?: { question: string; options: string[]; accept: number[] }; // câu hỏi sàng lọc đối tượng
 }
 
 export type ResponseStatus = 'started' | 'pending' | 'approved' | 'rejected' | 'auto_rejected' | 'expired';

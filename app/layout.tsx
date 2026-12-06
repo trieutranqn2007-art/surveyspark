@@ -50,6 +50,9 @@ export default async function RootLayout({ children }: { children: React.ReactNo
                 <Link href="/thong-ke" className="hover:text-brand-600">Thống kê</Link>
                 <Link href="/quy-dinh" className="hover:text-brand-600">Quy định</Link>
                 <Link href="/nang-cap" className="hover:text-brand-600">Nâng cấp</Link>
+                <Link href="/gioi-thieu" className="hover:text-brand-600">Giới thiệu</Link>
+                <Link href="/chinh-sach-bao-mat" className="hover:text-brand-600">Bảo mật</Link>
+                <Link href="/dieu-khoan" className="hover:text-brand-600">Điều khoản</Link>
               </div>
               <p className="text-xs text-ink-mute">© 2026 SurveySpark · Dành cho sinh viên Việt Nam · Hỗ trợ: 0816 133 458</p>
             </div>

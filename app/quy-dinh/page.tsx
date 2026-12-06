@@ -64,7 +64,15 @@ const sections = [
     ],
   },
   {
-    t: '7. Giới hạn về mẫu nghiên cứu',
+    t: '7. Đúng đối tượng và quyền riêng tư',
+    items: [
+      'Khảo sát chỉ mở cho người có hồ sơ khớp đối tượng; chủ form có thể thêm câu hỏi sàng lọc (trả lời 1 lần, không đổi được).',
+      'Chủ form chỉ thấy bí danh “Người điền #mã”, trường, năm học, uy tín; không thấy họ tên và email người điền.',
+      'Bạn có thể tải về hoặc xoá dữ liệu của mình trong Hồ sơ. Chi tiết ở trang Chính sách bảo mật.',
+    ],
+  },
+  {
+    t: '8. Giới hạn về mẫu nghiên cứu',
     items: [
       'Người trả lời trên SurveySpark chủ yếu là sinh viên, nên phù hợp nhất với đề tài về sinh viên hoặc Gen Z.',
       'Hãy ghi rõ phương pháp chọn mẫu (mẫu thuận tiện qua nền tảng trao đổi khảo sát) và dùng báo cáo phiếu hợp lệ / bị loại khi viết phần làm sạch dữ liệu.',

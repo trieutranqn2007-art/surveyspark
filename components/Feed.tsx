@@ -10,7 +10,7 @@ import { FIELDS } from '@/lib/rules';
 export default function Feed({ cards }: { cards: CardData[] }) {
   const [q, setQ] = useState('');
   const [field, setField] = useState('Tất cả');
-  const [onlyMatch, setOnlyMatch] = useState(false);
+  const [onlyMatch, setOnlyMatch] = useState(true);
   const [sort, setSort] = useState<'new' | 'reward' | 'short'>('new');
   const list = useMemo(() => {
     let l = cards.filter((c) => (field === 'Tất cả' || c.field === field) && (!onlyMatch || (c.matches && !c.done)) && (c.title + c.description).toLowerCase().includes(q.toLowerCase()));

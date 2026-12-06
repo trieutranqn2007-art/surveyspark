@@ -44,7 +44,8 @@ export async function currentUser(): Promise<User | null> {
   if (!id) return null;
   const db = await readDB();
   const u = db.users[id];
-  if (!u || u.banned) return u?.banned ? u : null;
+  if (!u || u.deletedAt) return null;
+  if (u.banned) return u;
   return u;
 }
 
