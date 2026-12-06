@@ -187,7 +187,7 @@ export default function CreateSurveyForm({ points, premium }: { points: number; 
           <div className="space-y-2">
             <label className="flex items-start gap-2 text-xs text-ink-soft md:max-w-xs">
               <input type="checkbox" name="ethics" required className="mt-0.5 accent-brand-600" />
-              Tôi cam kết form không thu thập thông tin nhạy cảm (CCCD, mật khẩu, tài khoản ngân hàng, sức khoẻ…), có ghi rõ mục đích ở đầu form, dữ liệu chỉ dùng cho học thuật và tuân thủ <a href="/chinh-sach-bao-mat" target="_blank" className="font-semibold text-brand-600 underline">Chính sách bảo mật</a>.
+              <span>Tôi cam kết form không thu thập thông tin nhạy cảm (CCCD, mật khẩu, tài khoản ngân hàng, sức khoẻ…), có ghi rõ mục đích ở đầu form, dữ liệu chỉ dùng cho học thuật và tuân thủ <a href="/chinh-sach-bao-mat" target="_blank" className="font-semibold text-brand-600 underline">Chính sách bảo mật</a>.</span>
             </label>
             <button disabled={pending} className="btn-primary shine w-full px-8 py-3.5 text-base">
               {pending ? <Loader2 className="h-5 w-5 animate-spin" /> : <Rocket className="h-5 w-5" />} Đăng khảo sát
