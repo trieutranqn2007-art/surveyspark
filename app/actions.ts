@@ -13,7 +13,7 @@ import type { DB, Gender, Region, Survey, User } from '@/lib/types';
 import {
   RULES, uid, token6, tx, notify, addRep, approveResponse, rejectResponse, isLocked, isPremium,
   matches, todayCount, sharesDevice, validFormUrl, buildFormLink, surveyCounts, lockUser, PACKS,
-  checkName, DISPOSABLE, dailyCapFor, maxSecondsFor, BANK, refCodeOf, POLICY_VERSION,
+  checkName, DISPOSABLE, dailyCapFor, maxSecondsFor, BANK, refCodeOf, POLICY_VERSION, costFor, feeFor, earnCapFor, todayEarned,
 } from '@/lib/rules';
 
 export type Result<T = object> = ({ ok: true } & T) | { ok: false; error: string };
@@ -306,7 +306,7 @@ export async function createSurvey(_: unknown, f: FormData): Promise<Result<{ id
       const cap = prem ? RULES.maxActiveSurveysPremium : RULES.maxActiveSurveys;
       if (active >= cap) fail(`Bạn đang có ${active} khảo sát hoạt động (tối đa ${cap}${prem ? '' : ', nâng cấp Premium để mở thêm'}).`);
       const reward = Math.max(2, estMinutes);
-      if (u.points < reward) fail(`Bạn cần ít nhất ${reward} điểm để đăng (mỗi phiếu trả ${reward} điểm). Hãy điền vài khảo sát để tích điểm trước nhé!`);
+      if (u.points < costFor(reward)) fail(`Bạn cần ít nhất ${costFor(reward)} điểm để đăng (mỗi phiếu: ${reward} điểm cho người điền + ${feeFor(reward)} điểm phí sàn). Hãy điền thêm khảo sát hoặc mua gói điểm ở trang Nâng cấp.`);
       const schools = csv(f, 'schools');
       const majors = csv(f, 'majors');
       if ((schools.length || majors.length) && !prem) fail('Lọc theo trường/ngành là tính năng Premium.');
@@ -381,7 +381,7 @@ export async function boostSurvey(surveyId: string): Promise<Result> {
       if (!s || s.ownerId !== u.id) fail('Không tìm thấy khảo sát.');
       if (s.status !== 'active') fail('Chỉ đẩy được khảo sát đang hoạt động.');
       const cost = isPremium(u) ? 0 : 20;
-      if (u.points - cost < s.reward) fail(`Cần ${cost} điểm để đẩy tin và vẫn còn đủ điểm trả cho phiếu tiếp theo.`);
+      if (u.points - cost < costFor(s.reward)) fail(`Cần ${cost} điểm để đẩy tin và vẫn còn đủ điểm trả cho phiếu tiếp theo.`);
       if (cost) tx(db, u.id, -cost, 'boost', `Đẩy tin 24h: ${s.title}`);
       s.boostedUntil = Date.now() + 86400000;
     });
@@ -453,18 +453,21 @@ export async function startResponse(surveyId: string): Promise<Result<{ response
       if (s.screen && u.screened?.[s.id] !== true) fail('Bạn cần trả lời câu hỏi sàng lọc trước.');
       const cap = dailyCapFor(u);
       if (todayCount(db, u.id) >= cap) fail(`Bạn đã đạt giới hạn ${cap} phiếu/ngày${isPremium(u) ? '' : ' (Premium được 40)'}. Giới hạn này chống việc cày điểm bằng điền bừa hàng loạt. Quay lại vào ngày mai nhé!`);
+      const earnCap = earnCapFor(u);
+      if (todayEarned(db, u.id) + s.reward > earnCap) fail(`Hôm nay bạn đã kiếm gần đủ giới hạn ${earnCap} điểm/ngày${isPremium(u) ? '' : ' (Premium được ' + RULES.dailyEarnCapPremium + ')'}. Quay lại vào ngày mai, hoặc mua gói điểm ở trang Nâng cấp nếu đang gấp deadline.`);
       const c = surveyCounts(db, s.id);
       if (c.approved + c.pending + c.started >= s.target) fail('Khảo sát đã đủ người đang điền. Hãy thử lại sau.');
-      if (owner.points < s.reward) {
+      const cost = costFor(s.reward);
+      if (owner.points < cost) {
         s.status = 'paused';
-        notify(db, owner.id, `Khảo sát “${s.title}” tạm dừng vì ví không đủ ${s.reward} điểm. Hãy điền thêm khảo sát hoặc mua điểm.`, 'warn', '/nang-cap');
+        notify(db, owner.id, `Khảo sát “${s.title}” tạm dừng vì ví không đủ ${cost} điểm cho phiếu tiếp theo. Mua gói điểm (từ 29.000đ) để khảo sát chạy tiếp ngay.`, 'warn', '/nang-cap');
         fail('Chủ khảo sát tạm hết điểm thưởng. Hãy chọn khảo sát khác nhé.');
       }
       // ký quỹ: trừ điểm của chủ form ngay khi có người bắt đầu, hoàn lại nếu phiếu bị loại / hết hạn
-      tx(db, owner.id, -s.reward, 'escrow', `Ký quỹ cho 1 phiếu: ${s.title}`);
+      tx(db, owner.id, -cost, 'escrow', `Ký quỹ 1 phiếu (${s.reward} điểm thưởng + ${cost - s.reward} phí sàn): ${s.title}`);
       const token = token6();
       const resp = {
-        id: uid('r'), surveyId: s.id, userId: u.id, ownerId: owner.id, token, reward: s.reward,
+        id: uid('r'), surveyId: s.id, userId: u.id, ownerId: owner.id, token, reward: s.reward, cost,
         startedAt: Date.now(), codeAttempts: 0, status: 'started' as const,
       };
       db.responses[resp.id] = resp;
@@ -485,7 +488,7 @@ export async function cancelResponse(responseId: string): Promise<Result> {
       if (!r || r.userId !== u.id || r.status !== 'started') fail('Không tìm thấy phiên.');
       r.status = 'expired';
       r.autoReason = 'Người điền huỷ';
-      tx(db, r.ownerId, r.reward, 'refund', 'Hoàn ký quỹ: người điền huỷ phiên');
+      tx(db, r.ownerId, r.cost ?? r.reward, 'refund', 'Hoàn ký quỹ: người điền huỷ phiên');
     });
     return { ok: true };
   });
@@ -507,7 +510,7 @@ export async function submitResponse(responseId: string, code: string, checkAnsw
       if (Date.now() - r.startedAt > maxSec * 1000) {
         r.status = 'expired';
         r.autoReason = 'Quá thời gian tối đa';
-        tx(db, r.ownerId, r.reward, 'refund', `Hoàn điểm phiên hết hạn: ${s.title}`);
+        tx(db, r.ownerId, r.cost ?? r.reward, 'refund', `Hoàn điểm phiên hết hạn: ${s.title}`);
         addRep(u, RULES.timeoutRepPenalty);
         return { status: 'expired', message: `Phiên đã quá thời gian tối đa ${Math.round(maxSec / 60)} phút nên bị huỷ (uy tín ${RULES.timeoutRepPenalty}). Bạn có thể chọn khảo sát khác.` };
       }
@@ -622,7 +625,7 @@ export async function resolveDispute(responseId: string, decision: 'upheld' | 'o
       if (decision === 'overturned') {
         // trả lại công bằng: thu lại điểm đã hoàn cho chủ form, cộng cho người điền, gỡ cảnh cáo, phạt uy tín chủ form
         r.status = 'approved';
-        tx(db, r.ownerId, -r.reward, 'dispute', `Khiếu nại thành công: thu lại điểm phiếu ${r.token}`);
+        tx(db, r.ownerId, -(r.cost ?? r.reward), 'dispute', `Khiếu nại thành công: thu lại điểm phiếu ${r.token}`);
         tx(db, r.userId, r.reward, 'dispute', `Khiếu nại thành công: ${s?.title ?? ''}`);
         if (u) {
           const st = u.strikes.find((x) => x.responseId === r.id && !x.revoked);
@@ -919,7 +922,7 @@ export async function adminSurvey(surveyId: string, action: 'hide' | 'restore' |
       if (action === 'restore') { s.status = 'paused'; s.reports = []; s.hiddenReason = undefined; notify(db, s.ownerId, `Khảo sát “${s.title}” đã được khôi phục. Bạn có thể mở lại.`, 'good', `/quan-ly/${s.id}`); }
       if (action === 'delete') {
         // hoàn ký quỹ cho các phiên đang dở
-        for (const r of Object.values(db.responses)) if (r.surveyId === s.id && r.status === 'started') { r.status = 'expired'; tx(db, r.ownerId, r.reward, 'refund', 'Hoàn ký quỹ: khảo sát bị xoá'); }
+        for (const r of Object.values(db.responses)) if (r.surveyId === s.id && r.status === 'started') { r.status = 'expired'; tx(db, r.ownerId, r.cost ?? r.reward, 'refund', 'Hoàn ký quỹ: khảo sát bị xoá'); }
         s.status = 'closed'; s.hiddenReason = 'Đã bị admin gỡ';
         notify(db, s.ownerId, `Khảo sát “${s.title}” đã bị admin gỡ do vi phạm quy định.`, 'bad');
       }

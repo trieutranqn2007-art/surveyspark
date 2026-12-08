@@ -25,7 +25,7 @@ export default async function AboutPage() {
       <div className="grid gap-4 md:grid-cols-3">
         {[
           { icon: GraduationCap, t: 'Dành cho ai', d: 'Sinh viên đại học, cao học đang làm NCKH, khoá luận, bài tập nhóm cần dữ liệu khảo sát; và mọi sinh viên muốn giúp bạn bè.', c: 'bg-white' },
-          { icon: Coins, t: 'Cho đi, nhận lại', d: `Điền 1 phiếu ~5 phút = +5 điểm. Đăng khảo sát và trả điểm cho người điền. Mời bạn bè: +${RULES.referralReward} điểm.`, c: 'bg-peach' },
+          { icon: Coins, t: 'Cho đi, nhận lại', d: `Điền 1 phiếu ~5 phút = +5 điểm (tối đa ${RULES.dailyEarnCap} điểm/ngày). Đăng khảo sát và trả điểm cho người điền, cộng ${Math.round(RULES.platformFee * 100)}% phí sàn. Mời bạn bè: +${RULES.referralReward} điểm.`, c: 'bg-peach' },
           { icon: ShieldCheck, t: 'Dữ liệu sạch', d: '7 lớp chống gian lận, chủ form duyệt từng phiếu, người điền có quyền khiếu nại.', c: 'bg-brand-100' },
         ].map((x, i) => (
           <Reveal key={x.t} delay={i * 0.06}>

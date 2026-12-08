@@ -7,7 +7,7 @@ import { Loader2, Rocket, Wand2, Crown, Info, Coins } from 'lucide-react';
 import clsx from 'clsx';
 import { createSurvey } from '@/app/actions';
 import { Alert } from './ui';
-import { FIELDS, YEARS, GENDERS, REGIONS } from '@/lib/rules';
+import { FIELDS, YEARS, GENDERS, REGIONS, costFor, feeFor } from '@/lib/rules';
 
 function Section({ n, title, sub, children }: { n: number; title: string; sub?: ReactNode; children: ReactNode }) {
   return (
@@ -45,7 +45,8 @@ export default function CreateSurveyForm({ points, premium }: { points: number; 
   const [useCheck, setUseCheck] = useState(true);
   const [ansIdx, setAnsIdx] = useState(0);
   const reward = Math.max(2, est);
-  const total = reward * target;
+  const cost = costFor(reward);
+  const total = cost * target;
 
   useEffect(() => { if (state?.ok) router.push(`/quan-ly/${state.id}`); }, [state, router]);
 
@@ -180,8 +181,8 @@ export default function CreateSurveyForm({ points, premium }: { points: number; 
           <div className="flex flex-1 items-center gap-4">
             <span className="grid h-12 w-12 place-items-center rounded-2xl bg-pink-400 text-white"><Coins className="h-6 w-6" /></span>
             <div className="text-sm">
-              <p><b>{reward} điểm/phiếu</b> × {target} phiếu = <b className="text-brand-700">{total.toLocaleString('vi-VN')} điểm</b> nếu đủ phiếu</p>
-              <p className="text-ink-mute">Ví hiện có <b className={points < reward ? 'text-rose-600' : ''}>{points}</b> điểm. Điểm chỉ bị trừ khi có người điền; khảo sát tự tạm dừng khi ví hết.</p>
+              <p><b>{cost} điểm/phiếu</b> ({reward} cho người điền + {feeFor(reward)} phí sàn) × {target} phiếu = <b className="text-brand-700">{total.toLocaleString('vi-VN')} điểm</b> nếu đủ phiếu</p>
+              <p className="text-ink-mute">Ví hiện có <b className={points < cost ? 'text-rose-600' : ''}>{points}</b> điểm. Điểm chỉ bị trừ khi có người điền; khảo sát tự tạm dừng khi ví hết.{points < total && <> Thiếu điểm? <a href="/nang-cap" className="font-bold text-brand-600 underline">Mua gói từ 29.000đ</a>.</>}</p>
             </div>
           </div>
           <div className="space-y-2">

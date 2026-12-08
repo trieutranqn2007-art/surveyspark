@@ -116,6 +116,7 @@ export interface SurveyResponse {
   ownerId: string;
   token: string;
   reward: number;
+  cost?: number; // điểm thực trừ của chủ form (thưởng + phí sàn)
   startedAt: number;
   submittedAt?: number;
   seconds?: number;

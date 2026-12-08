@@ -9,7 +9,7 @@ import {
   ArrowLeft, Check, X, Pause, Play, Flame, Download, Upload, ScanSearch, Eye, EyeOff, Plus, Loader2, AlertTriangle, ExternalLink, Timer,
 } from 'lucide-react';
 import { reviewResponses, setSurveyStatus, boostSurvey, raiseTarget } from '@/app/actions';
-import { REJECT_REASONS } from '@/lib/rules';
+import { REJECT_REASONS, costFor } from '@/lib/rules';
 import { parseCSV, scan } from '@/lib/csv';
 import { Alert, Avatar, CountUp } from './ui';
 import SyncSetup from './SyncSetup';
@@ -139,7 +139,7 @@ export default function ReviewPanel({ survey: s, counts, rows, points, premium }
             </div>
             <button onClick={() => setShowCode((v) => !v)} className="rounded-xl p-2 hover:bg-brand-50">{showCode ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}</button>
           </div>
-          <p className="text-xs text-ink-mute">{s.reward} điểm/phiếu · tối thiểu {s.minSeconds}s · {s.hasCheck ? 'có' : 'không có'} câu kiểm tra · {s.trackingEntryId ? `mã theo dõi gắn vào entry.${s.trackingEntryId}` : 'chưa gắn mã theo dõi'} · ví còn {points} điểm</p>
+          <p className="text-xs text-ink-mute">Người điền nhận {s.reward} điểm, bạn trả {costFor(s.reward)} (gồm phí sàn) · tối thiểu {s.minSeconds}s · {s.hasCheck ? 'có' : 'không có'} câu kiểm tra · {s.trackingEntryId ? `mã theo dõi gắn vào entry.${s.trackingEntryId}` : 'chưa gắn mã theo dõi'} · ví còn {points} điểm</p>
           <div className="grid grid-cols-2 gap-2">
             {s.status === 'active' && <button disabled={busy} onClick={() => act(() => setSurveyStatus(s.id, 'paused'), 'Đã tạm dừng.')} className="btn-soft"><Pause className="h-4 w-4" /> Tạm dừng</button>}
             {(s.status === 'paused' || s.status === 'closed') && <button disabled={busy} onClick={() => act(() => setSurveyStatus(s.id, 'active'), 'Đã mở lại.')} className="btn-soft"><Play className="h-4 w-4" /> Mở lại</button>}

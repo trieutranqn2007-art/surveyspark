@@ -7,6 +7,9 @@ export const RULES = {
   disputeWindowMs: 7 * 24 * 60 * 60 * 1000,
   dailyCap: 20, // tối đa 20 phiếu / ngày / người (chống cày điểm bằng điền bừa hàng loạt)
   dailyCapPremium: 40,
+  platformFee: 0.2, // phí sàn: chủ form trả thêm 20% (tối thiểu 1 điểm) trên mỗi phiếu, phần này không về người điền
+  dailyEarnCap: 30, // tối đa điểm kiếm được từ điền khảo sát mỗi ngày
+  dailyEarnCapPremium: 60,
   redeemAfter: 5, // 5 phiếu hợp lệ liên tiếp -> gỡ 1 cảnh cáo
   referralReward: 10, // người mời nhận khi bạn được mời xác nhận email + có 3 phiếu hợp lệ
   referralNeedApproved: 3,
@@ -186,7 +189,7 @@ export function rejectResponse(db: DB, r: SurveyResponse, reason: string, auto: 
   r.reviewedAt = Date.now();
   if (auto) r.autoReason = reason;
   else r.rejectReason = reason;
-  tx(db, r.ownerId, r.reward, 'refund', `Hoàn điểm phiếu bị loại: ${s?.title ?? ''}`);
+  tx(db, r.ownerId, r.cost ?? r.reward, 'refund', `Hoàn điểm phiếu bị loại: ${s?.title ?? ''}`);
   if (u) {
     u.rejectedCount++;
     addRep(u, auto ? RULES.rep.autoReject : RULES.rep.reject);
@@ -212,7 +215,7 @@ export function sweep(db: DB) {
       r.status = 'expired';
       r.autoReason = 'Quá thời gian tối đa';
       const s = sv;
-      tx(db, r.ownerId, r.reward, 'refund', `Hoàn điểm phiên hết hạn: ${s?.title ?? ''}`);
+      tx(db, r.ownerId, r.cost ?? r.reward, 'refund', `Hoàn điểm phiên hết hạn: ${s?.title ?? ''}`);
       const u = db.users[r.userId];
       if (u) {
         addRep(u, RULES.timeoutRepPenalty);
@@ -272,6 +275,26 @@ export function matches(s: Survey, u: User) {
 }
 
 export const POLICY_VERSION = '2026-12';
+
+/** Phí sàn của 1 phiếu (20%, tối thiểu 1 điểm). */
+export function feeFor(reward: number) {
+  return Math.max(1, Math.ceil(reward * RULES.platformFee));
+}
+/** Số điểm chủ form bị trừ cho 1 phiếu = thưởng cho người điền + phí sàn. */
+export function costFor(reward: number) {
+  return reward + feeFor(reward);
+}
+export function earnCapFor(u: User) {
+  return isPremium(u) ? RULES.dailyEarnCapPremium : RULES.dailyEarnCap;
+}
+/** Điểm đã/đang kiếm hôm nay: phiếu bắt đầu từ 0h hôm nay, chưa bị loại / hết hạn. */
+export function todayEarned(db: DB, userId: string) {
+  const start = new Date();
+  start.setHours(0, 0, 0, 0);
+  return Object.values(db.responses)
+    .filter((r) => r.userId === userId && r.startedAt >= start.getTime() && ['started', 'pending', 'approved'].includes(r.status))
+    .reduce((a, r) => a + r.reward, 0);
+}
 
 export function todayCount(db: DB, userId: string) {
   const start = new Date();

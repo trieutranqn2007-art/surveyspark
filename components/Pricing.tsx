@@ -99,7 +99,7 @@ export default function Pricing({ packs, loggedIn, points, premiumUntil, open, h
   const plans = [
     { key: null, name: 'Miễn phí', price: 0, icon: Sparkles, grad: 'bg-brand-500 text-white', feats: ['Điền khảo sát để nhận điểm', 'Đăng 3 khảo sát cùng lúc', 'Lọc theo giới tính, năm học, khu vực', '20 phiếu điền mỗi ngày', 'Máy quét chọn lụi + xuất báo cáo'] },
     { key: 'deadline-100', ...packs['deadline-100'], icon: Zap, grad: 'bg-pink-400 text-ink', feats: ['+100 điểm vào ví', 'Đủ cho ~20 phiếu 5 phút', 'Dùng khi sát hạn nộp bài'] },
-    { key: 'premium', ...packs['premium'], icon: Crown, grad: 'bg-pink-400 text-ink', hot: true, feats: ['+50 điểm', 'Lọc theo trường và ngành', 'Đăng 10 khảo sát cùng lúc', 'Điền 40 phiếu mỗi ngày', 'Đẩy tin nổi bật miễn phí', 'Huy hiệu Premium'] },
+    { key: 'premium', ...packs['premium'], icon: Crown, grad: 'bg-pink-400 text-ink', hot: true, feats: ['+50 điểm', 'Lọc theo trường và ngành', 'Đăng 10 khảo sát cùng lúc', 'Điền 40 phiếu, kiếm tối đa 60 điểm mỗi ngày', 'Đẩy tin nổi bật miễn phí', 'Huy hiệu Premium'] },
     { key: 'deadline-300', ...packs['deadline-300'], icon: Rocket, grad: 'bg-brand-200 text-ink', feats: ['+300 điểm vào ví', 'Đủ cho ~60 phiếu 5 phút', 'Tiết kiệm 20% so với gói 100'] },
   ];
   const choose = (key: string) => start(async () => {

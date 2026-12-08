@@ -2,7 +2,8 @@ import Link from 'next/link';
 import { redirect } from 'next/navigation';
 import { readDB } from '@/lib/db';
 import { currentUser } from '@/lib/auth';
-import { surveyCounts, ownerStats, isPremium, RULES } from '@/lib/rules';
+import { surveyCounts, ownerStats, isPremium, RULES, costFor } from '@/lib/rules';
+import BuyNudge from '@/components/BuyNudge';
 import { PageHeader, Reveal, CountUp } from '@/components/ui';
 import { Plus, Hourglass, CheckCircle2, XCircle, ArrowRight, Coins } from 'lucide-react';
 
@@ -21,10 +22,13 @@ export default async function ManagePage() {
   const os = ownerStats(db, user.id);
   const totals = mine.reduce((a, s) => { const c = surveyCounts(db, s.id); a.approved += c.approved; a.pending += c.pending; a.rejected += c.rejected + c.auto; return a; }, { approved: 0, pending: 0, rejected: 0 });
   const cap = isPremium(user) ? RULES.maxActiveSurveysPremium : RULES.maxActiveSurveys;
+  const running = mine.filter((s) => s.status === 'active' || s.status === 'paused');
+  const need = running.length ? Math.min(...running.map((s) => costFor(s.reward))) : 0;
+  const pausedNoPoints = running.filter((s) => s.status === 'paused' && user.points < costFor(s.reward)).length;
 
   return (
     <div className="mx-auto max-w-7xl px-5 py-10">
-      <PageHeader eyebrow="Tìm người trả lời" title={<>Khảo sát <span className="text-gradient">của tôi</span></>} sub={`Đăng tối đa ${cap} khảo sát cùng lúc. Mỗi phiếu hợp lệ trả điểm từ ví của bạn, phiếu bị loại được hoàn lại.`}>
+      <PageHeader eyebrow="Tìm người trả lời" title={<>Khảo sát <span className="text-gradient">của tôi</span></>} sub={`Đăng tối đa ${cap} khảo sát cùng lúc. Mỗi phiếu trả điểm cho người điền cộng ${Math.round(RULES.platformFee * 100)}% phí sàn từ ví của bạn; phiếu bị loại được hoàn lại toàn bộ.`}>
         <Link href="/quan-ly/tao" className="btn-primary shine px-6 py-3.5"><Plus className="h-5 w-5" /> Đăng khảo sát mới</Link>
       </PageHeader>
 
@@ -43,6 +47,7 @@ export default async function ManagePage() {
           </Reveal>
         ))}
       </div>
+      {running.length > 0 && user.points < need && <BuyNudge points={user.points} need={need} paused={pausedNoPoints} />}
       {os.flagged && <p className="mt-4 rounded-2xl bg-rose-50 p-4 text-sm text-rose-700">⚠️ Tỉ lệ loại phiếu của bạn đang cao bất thường ({Math.round((1 - os.approveRate) * 100)}%). Con số này hiển thị công khai với người điền và admin đang theo dõi.</p>}
 
       <div className="mt-10 grid gap-4">
@@ -66,7 +71,7 @@ export default async function ManagePage() {
                 <div className="flex-1">
                   <div className="flex flex-wrap items-center gap-2"><span className={`chip ${cls}`}>{label}</span>{c.pending > 0 && <span className="chip bg-brand-600 text-white">{c.pending} chờ duyệt</span>}</div>
                   <h3 className="mt-2 text-lg font-bold group-hover:text-brand-700">{s.title}</h3>
-                  <p className="text-sm text-ink-mute">Đăng ngày {new Date(s.createdAt).toLocaleDateString('vi-VN')} · {s.reward} điểm/phiếu</p>
+                  <p className="text-sm text-ink-mute">Đăng ngày {new Date(s.createdAt).toLocaleDateString('vi-VN')} · {costFor(s.reward)} điểm/phiếu (gồm phí sàn)</p>
                 </div>
                 <div className="w-full md:w-72">
                   <div className="mb-1 flex justify-between text-sm"><b>{c.approved}/{s.target}</b><span className="text-ink-mute">{pct}%</span></div>

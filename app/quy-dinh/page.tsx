@@ -17,6 +17,7 @@ const sections = [
     t: '2. Điền khảo sát',
     items: [
       `Tối đa ${RULES.dailyCap} phiếu mỗi ngày (Premium: ${RULES.dailyCapPremium}) để chống cày điểm bằng điền bừa hàng loạt. Mỗi khảo sát chỉ điền một lần.`,
+      `Mỗi ngày kiếm tối đa ${RULES.dailyEarnCap} điểm từ điền khảo sát (Premium: ${RULES.dailyEarnCapPremium}).`,
       'Thời gian dự kiến, tối thiểu và tối đa hiện rõ trước khi bắt đầu; chỉ tính giờ khi bạn bấm “Bắt đầu tính giờ”.',
       'Quá thời gian tối đa (gấp 4 lần dự kiến, trong khoảng 15–90 phút) phiên tự huỷ, uy tín −1. Bấm nhầm thì huỷ phiên ngay, không bị phạt.',
       'Khảo sát bật “đồng bộ tự động” chỉ xác nhận được khi Google Form đã thật sự ghi nhận phiếu của bạn.',
@@ -41,7 +42,8 @@ const sections = [
     t: '4. Trách nhiệm của chủ khảo sát',
     items: [
       'Chỉ đăng link Google Forms hoặc Microsoft Forms. Không thu thập CCCD, mật khẩu, số tài khoản ngân hàng hay thông tin nhạy cảm khác.',
-      'Mỗi phiếu trả điểm bằng số phút ước tính (tối thiểu 2). Điểm được ký quỹ khi có người bắt đầu và hoàn lại nếu phiếu bị loại hoặc hết hạn.',
+      `Mỗi phiếu trả cho người điền số điểm bằng số phút ước tính (tối thiểu 2). Chủ form trả thêm ${Math.round(RULES.platformFee * 100)}% phí sàn (tối thiểu 1 điểm), ví dụ khảo sát 5 phút: trừ 6 điểm, người điền nhận 5.`,
+      'Điểm được ký quỹ khi có người bắt đầu và hoàn lại toàn bộ (kể cả phí sàn) nếu phiếu bị loại hoặc hết hạn.',
       'Loại phiếu phải chọn lý do cụ thể, người điền thấy lý do đó.',
       'Tỉ lệ duyệt của chủ form được công khai. Loại trên 40% phiếu (từ 10 phiếu trở lên) sẽ bị gắn cờ.',
       `Khảo sát bị ${RULES.reportsToHide} người báo cáo sẽ tạm ẩn chờ admin xem xét.`,
