@@ -195,3 +195,39 @@ export async function sendPurchaseResultEmail(p: P, buyer: { name: string; email
     ok ? `Gói ${p.pack} đã được kích hoạt. ${perks.join('; ')}.` : `Chưa xác nhận được thanh toán ${p.ref}. Liên hệ Zalo 0816133458.`,
   );
 }
+
+/* ---------------- QUÊN MẬT KHẨU ---------------- */
+
+/** Link đặt lại mật khẩu: hết hạn sau 1 giờ và chỉ dùng được 1 lần (gắn với mật khẩu hiện tại, đổi xong link cũ tự vô hiệu). */
+const passStamp = async (passHash: string) => (await import('crypto')).createHash('sha256').update(passHash).digest('hex').slice(0, 16);
+
+export async function resetToken(uid: string, passHash: string) {
+  return new SignJWT({ uid, p: 'reset', v: await passStamp(passHash) }).setProtectedHeader({ alg: 'HS256' }).setIssuedAt().setExpirationTime('1h').sign(secret);
+}
+export async function readResetToken(token: string): Promise<{ uid: string; v: string } | null> {
+  try {
+    const { payload } = await jwtVerify(token, secret);
+    return payload.p === 'reset' && typeof payload.uid === 'string' && typeof payload.v === 'string' ? { uid: payload.uid, v: payload.v } : null;
+  } catch {
+    return null;
+  }
+}
+export async function stampMatches(passHash: string, v: string) {
+  return (await passStamp(passHash)) === v;
+}
+
+export async function sendResetEmail(to: string, name: string, uid: string, passHash: string) {
+  const base = await baseUrl();
+  const link = `${base}/dat-lai-mat-khau?t=${encodeURIComponent(await resetToken(uid, passHash))}`;
+  const first = esc(name.split(' ').filter(Boolean).slice(-1)[0] ?? name);
+  const body = `<h1 style="margin:0 0 10px 0;font-size:24px;font-weight:800">Đặt lại mật khẩu</h1>
+    <p style="margin:0;font-size:15px;line-height:1.65;color:#4A4672">Chào ${first}, bạn (hoặc ai đó) vừa yêu cầu đặt lại mật khẩu SurveySpark cho email này. Bấm nút dưới đây để chọn mật khẩu mới. Link có hiệu lực trong <b style="color:#2B2758">1 giờ</b> và chỉ dùng được 1 lần.</p>
+    ${button(link, 'Đặt mật khẩu mới')}
+    <p style="margin:14px 0 0 0;font-size:13px;line-height:1.6;color:#7C789F">Nếu bạn không yêu cầu, cứ bỏ qua email này. Mật khẩu hiện tại vẫn giữ nguyên.</p>`;
+  return send(
+    to,
+    'Đặt lại mật khẩu SurveySpark',
+    layout('Đặt lại mật khẩu', body, base, `Email tự động từ <a href="${base}" style="color:#7A66F0">SurveySpark</a>. Không chia sẻ link này cho ai.`),
+    `Đặt lại mật khẩu SurveySpark (hiệu lực 1 giờ): ${link}`,
+  );
+}

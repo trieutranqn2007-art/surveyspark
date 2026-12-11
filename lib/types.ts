@@ -41,6 +41,7 @@ export interface User {
   emailVerified?: boolean;
   welcomePending?: boolean; // điểm chào mừng chờ xác nhận email
   lastVerifyMailAt?: number;
+  lastResetMailAt?: number; // lần cuối gửi email đặt lại mật khẩu (chống spam)
   refCode?: string; // mã mời bạn bè
   referredBy?: string; // userId người mời
   referralRewarded?: boolean; // người mời đã được thưởng chưa

@@ -8,7 +8,7 @@ import { redirect } from 'next/navigation';
 import { mutate, readDB, ActionError } from '@/lib/db';
 import { createSession, destroySession, sessionUserId, deviceId, ipHash } from '@/lib/auth';
 import { vietQrDataUrl } from '@/lib/vietqr';
-import { mailEnabled, sendWelcomeEmail, readVerifyToken, sendAdminPaymentEmail, sendPurchaseResultEmail, readPayToken } from '@/lib/mail';
+import { mailEnabled, sendWelcomeEmail, readVerifyToken, sendAdminPaymentEmail, sendPurchaseResultEmail, readPayToken, sendResetEmail, readResetToken, stampMatches } from '@/lib/mail';
 import type { DB, Gender, Region, Survey, User } from '@/lib/types';
 import {
   RULES, uid, token6, tx, notify, addRep, approveResponse, rejectResponse, isLocked, isPremium,
@@ -186,6 +186,58 @@ export async function login(_: unknown, f: FormData): Promise<Result> {
     return { ok: true };
   });
   if (r.ok) redirect(String(f.get('next') || '/khao-sat'));
+  return r;
+}
+
+/* ---------------- QUÊN MẬT KHẨU ---------------- */
+
+/** Gửi link đặt lại mật khẩu. Luôn trả cùng một thông báo để không lộ email nào đã đăng ký. */
+export async function requestPasswordReset(_: unknown, f: FormData): Promise<Result> {
+  return guard(async () => {
+    const email = str(f, 'email').toLowerCase();
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) fail('Email không hợp lệ.');
+    if (!mailEnabled()) fail('Hệ thống chưa gửi được email. Liên hệ Zalo 0816133458 để được hỗ trợ đặt lại mật khẩu.');
+    await new Promise((r) => setTimeout(r, 400));
+    const target = await mutate((db) => {
+      const u = Object.values(db.users).find((x) => x.email === email && !x.deletedAt);
+      if (!u || u.banned) return null;
+      if (u.lastResetMailAt && Date.now() - u.lastResetMailAt < 2 * 60_000) return null; // tối đa 1 email / 2 phút
+      u.lastResetMailAt = Date.now();
+      return { id: u.id, name: u.name, email: u.email, hash: u.passHash };
+    });
+    if (target) {
+      try {
+        await sendResetEmail(target.email, target.name, target.id, target.hash);
+      } catch (e) {
+        console.error('[mail] reset failed', e);
+        fail('Chưa gửi được email, vui lòng thử lại sau ít phút.');
+      }
+    }
+    return { ok: true };
+  });
+}
+
+export async function resetPassword(_: unknown, f: FormData): Promise<Result> {
+  const r = await guard(async () => {
+    const t = await readResetToken(String(f.get('t') ?? ''));
+    if (!t) fail('Link đã hết hạn hoặc không hợp lệ. Hãy yêu cầu link mới.');
+    const password = String(f.get('password') ?? '');
+    if (password.length < 8) fail('Mật khẩu cần ít nhất 8 ký tự.');
+    if (password !== String(f.get('password2') ?? '')) fail('Hai mật khẩu không khớp.');
+    const db0 = await readDB();
+    const u0 = db0.users[t.uid];
+    if (!u0 || u0.deletedAt || !(await stampMatches(u0.passHash, t.v))) fail('Link này đã được dùng hoặc đã hết hạn. Hãy yêu cầu link mới.');
+    const passHash = await bcrypt.hash(password, 10);
+    await mutate((db) => {
+      const u = db.users[t.uid];
+      if (!u) fail('Tài khoản không tồn tại.');
+      if (u.passHash !== u0.passHash) fail('Link này đã được dùng. Hãy yêu cầu link mới.');
+      u.passHash = passHash;
+      notify(db, u.id, '🔐 Mật khẩu của bạn vừa được đặt lại. Nếu không phải bạn, liên hệ admin ngay.', 'warn', '/ho-so');
+    });
+    return { ok: true };
+  });
+  if (r.ok) redirect('/dang-nhap?doi-mk=1');
   return r;
 }
 
